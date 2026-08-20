@@ -1,0 +1,265 @@
+<Window x:Class="HuaweiSwitchManager.MainWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="Huawei Switch Manager" Width="1540" Height="930"
+ MinWidth="1240" MinHeight="760" WindowStartupLocation="CenterScreen"
+ WindowStyle="None" ResizeMode="CanResize" Closing="Window_Closing" Icon="Resources/AppIcon.ico">
+<Grid Background="{StaticResource BgBrush}">
+ <Grid.RowDefinitions><RowDefinition Height="48"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+ <Border Grid.Row="0" Background="#080E18" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1"
+         MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
+  <Grid Margin="12,0,8,0">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+   <Border Width="31" Height="31" CornerRadius="9" Background="#0D1C30" VerticalAlignment="Center">
+    <Image Source="Resources/AppIcon.png" Stretch="UniformToFill"/>
+   </Border>
+   <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
+    <TextBlock Text="Huawei Switch Manager" FontWeight="SemiBold" FontSize="14"/>
+    <Border Margin="10,0,0,0" Padding="7,2" CornerRadius="5" Background="#15243A">
+     <TextBlock Text=".NET 10" Foreground="#AEC9F7" FontSize="10" FontWeight="SemiBold"/>
+    </Border>
+   </StackPanel>
+   <StackPanel Grid.Column="2" Orientation="Horizontal">
+    <ComboBox x:Name="LanguageComboBox" Width="74" Height="30" Margin="0,0,8,0" SelectionChanged="LanguageComboBox_SelectionChanged">
+     <ComboBoxItem Content="TR"/>
+     <ComboBoxItem Content="EN"/>
+    </ComboBox>
+    <Button Content="—" Style="{StaticResource TitleBarButton}" Click="Minimize_Click"/>
+    <Button Content="□" Style="{StaticResource TitleBarButton}" Click="Maximize_Click"/>
+    <Button Content="✕" Style="{StaticResource TitleBarButton}" Click="Close_Click"/>
+   </StackPanel>
+  </Grid>
+ </Border>
+
+ <Grid Grid.Row="1">
+  <Grid.ColumnDefinitions><ColumnDefinition Width="260"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+
+  <Border Grid.Column="0" Background="#080E19" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,1,0">
+   <Grid Margin="16">
+    <Grid.RowDefinitions>
+     <RowDefinition Height="Auto"/><RowDefinition Height="22"/><RowDefinition Height="Auto"/>
+     <RowDefinition Height="10"/><RowDefinition Height="*"/><RowDefinition Height="14"/><RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+    <StackPanel>
+     <TextBlock Text="NETWORK WORKSPACE" Foreground="{StaticResource AccentBrush}" FontSize="10" FontWeight="Bold"/>
+     <TextBlock x:Name="SwitchesTitleText" Text="Switchler" FontSize="23" FontWeight="SemiBold" Margin="0,5,0,0"/>
+     <TextBlock Text="Kayıtlı cihazlar ve güvenli oturumlar" Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+    </StackPanel>
+    <Grid Grid.Row="2">
+     <TextBlock x:Name="DevicesLabelText" Text="CİHAZLAR" Style="{StaticResource MutedText}" FontWeight="SemiBold" FontSize="11"/>
+     <TextBlock Text="{Binding ElementName=SwitchList, Path=Items.Count}" HorizontalAlignment="Right" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold"/>
+    </Grid>
+    <ListBox Grid.Row="4" x:Name="SwitchList" SelectionChanged="SwitchList_SelectionChanged">
+     <ListBox.ItemTemplate>
+      <DataTemplate>
+       <Border Margin="0,3" Padding="11" CornerRadius="9">
+        <Grid>
+         <Grid.ColumnDefinitions><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+         <Border Width="8" Height="8" CornerRadius="4" Background="#4F607A" VerticalAlignment="Top" Margin="0,6,0,0"/>
+         <StackPanel Grid.Column="1" Margin="8,0,0,0">
+          <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+          <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+           <TextBlock Text="{Binding Host}" Style="{StaticResource MutedText}" FontSize="11"/>
+           <TextBlock Text="  •  SSH " Style="{StaticResource MutedText}" FontSize="11"/>
+           <TextBlock Text="{Binding Port}" Style="{StaticResource MutedText}" FontSize="11"/>
+          </StackPanel>
+         </StackPanel>
+        </Grid>
+       </Border>
+      </DataTemplate>
+     </ListBox.ItemTemplate>
+    </ListBox>
+    <StackPanel Grid.Row="6">
+     <Button x:Name="AddSwitchButton" Content="+  Switch Ekle" Style="{StaticResource PrimaryButton}" Margin="0,0,0,8" Click="AddSwitch_Click"/>
+     <Grid>
+      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="8"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+      <Button x:Name="ForgetCredentialButton" Content="Girişi Unut" Style="{StaticResource SecondaryButton}" Padding="9,8" Click="ForgetCredential_Click"/>
+      <Button x:Name="DeleteSwitchButton" Grid.Column="2" Content="Sil" Style="{StaticResource SecondaryButton}" Padding="9,8" Click="DeleteSwitch_Click"/>
+     </Grid>
+    </StackPanel>
+   </Grid>
+  </Border>
+
+  <Grid Grid.Column="1" Margin="22">
+   <Grid.RowDefinitions>
+    <RowDefinition Height="Auto"/><RowDefinition Height="15"/><RowDefinition Height="Auto"/>
+    <RowDefinition Height="15"/><RowDefinition Height="*"/><RowDefinition Height="14"/><RowDefinition Height="150"/>
+   </Grid.RowDefinitions>
+
+   <Grid>
+    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+    <StackPanel>
+     <StackPanel Orientation="Horizontal">
+      <TextBlock x:Name="HeaderTitle" Text="Switch seçin" FontSize="29" FontWeight="SemiBold"/>
+      <Border Margin="12,5,0,0" Padding="9,3" CornerRadius="6" Background="#132136" VerticalAlignment="Top">
+       <StackPanel Orientation="Horizontal">
+        <Ellipse x:Name="ConnectionLed" Width="8" Height="8" Fill="Gray" VerticalAlignment="Center"/>
+        <TextBlock x:Name="ConnectionStatusText" Text="Bağlantı yok" Margin="6,0,0,0" Foreground="#B7C2D5" FontSize="11"/>
+       </StackPanel>
+      </Border>
+     </StackPanel>
+     <TextBlock Text="Port yönetimi, izleme ve switch operasyonlarına tek ekrandan erişim" Style="{StaticResource MutedText}" Margin="0,5,0,0"/>
+    </StackPanel>
+    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+     <Button x:Name="RefreshButton" Content="↻  Portları Yenile" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="RefreshButton_Click" IsEnabled="False"/>
+     <Button x:Name="CliButton" Content="⌨  CLI" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="CliButton_Click" IsEnabled="False"/>
+     <Button x:Name="DiagnosticsButton" Content="⚙  Sistem" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="DiagnosticsButton_Click" IsEnabled="False"/>
+     <Button x:Name="OperationsButton" Content="◫  Operasyon" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="OperationsButton_Click" IsEnabled="False"/>
+     <Button x:Name="SaveConfigButton" Content="✓  Config Kaydet" Style="{StaticResource PrimaryButton}" Click="SaveConfigButton_Click" IsEnabled="False"/>
+    </StackPanel>
+   </Grid>
+
+   <Grid Grid.Row="2">
+    <Grid.ColumnDefinitions>
+     <ColumnDefinition Width="*"/><ColumnDefinition Width="10"/><ColumnDefinition Width="*"/><ColumnDefinition Width="10"/>
+     <ColumnDefinition Width="*"/><ColumnDefinition Width="10"/><ColumnDefinition Width="1.35*"/>
+    </Grid.ColumnDefinitions>
+    <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="11" Padding="15">
+     <StackPanel><TextBlock x:Name="TotalPortLabelText" Text="TOPLAM PORT" Style="{StaticResource MutedText}" FontSize="10" FontWeight="SemiBold"/><TextBlock x:Name="TotalPortsText" Text="0" FontSize="27" FontWeight="SemiBold" Margin="0,4,0,0"/></StackPanel>
+    </Border>
+    <Border Grid.Column="2" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="11" Padding="15">
+     <StackPanel><TextBlock x:Name="PortUpLabelText" Text="PORT UP" Style="{StaticResource MutedText}" FontSize="10" FontWeight="SemiBold"/><TextBlock x:Name="UpPortsText" Text="0" FontSize="27" FontWeight="SemiBold" Foreground="{StaticResource SuccessBrush}" Margin="0,4,0,0"/></StackPanel>
+    </Border>
+    <Border Grid.Column="4" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="11" Padding="15">
+     <StackPanel><TextBlock x:Name="PortDownLabelText" Text="PORT DOWN" Style="{StaticResource MutedText}" FontSize="10" FontWeight="SemiBold"/><TextBlock x:Name="DownPortsText" Text="0" FontSize="27" FontWeight="SemiBold" Foreground="{StaticResource DangerBrush}" Margin="0,4,0,0"/></StackPanel>
+    </Border>
+    <Border Grid.Column="6" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="11" Padding="15">
+     <StackPanel><TextBlock x:Name="SessionLabelText" Text="AKTİF OTURUM" Style="{StaticResource MutedText}" FontSize="10" FontWeight="SemiBold"/><TextBlock x:Name="SessionUserText" Text="-" FontSize="18" FontWeight="SemiBold" Margin="0,7,0,0"/></StackPanel>
+    </Border>
+   </Grid>
+
+   <Grid Grid.Row="4">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="2.15*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="1*"/></Grid.ColumnDefinitions>
+
+    <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="11" Padding="1">
+     <Grid>
+      <Grid.RowDefinitions><RowDefinition Height="48"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+      <Grid Margin="14,0">
+       <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+        <TextBlock x:Name="PortsTitleText" Text="Portlar" FontSize="17" FontWeight="SemiBold"/>
+        <TextBlock x:Name="PortsSubText" Text="  •  tam durum görünümü" Style="{StaticResource MutedText}" FontSize="11" VerticalAlignment="Center"/>
+       </StackPanel>
+       <TextBlock x:Name="DoubleClickText" Text="Çift tık: Port düzenle" HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource MutedText}" FontSize="11"/>
+      </Grid>
+      <DataGrid Grid.Row="1" x:Name="PortsGrid" AlternationCount="2"
+                MouseDoubleClick="PortsGrid_MouseDoubleClick"
+                SelectionChanged="PortsGrid_SelectionChanged"
+                SelectionMode="Single" BorderThickness="0">
+       <DataGrid.Columns>
+        <DataGridTextColumn Header="Port" Binding="{Binding Interface}" Width="1.35*"/>
+        <DataGridTextColumn Header="PHY" Binding="{Binding PhysicalState}" Width="0.7*"/>
+        <DataGridTextColumn Header="Proto" Binding="{Binding ProtocolState}" Width="0.7*"/>
+        <DataGridTextColumn Header="Tip" Binding="{Binding LinkType}" Width="0.85*"/>
+        <DataGridTextColumn Header="PVID" Binding="{Binding Pvid}" Width="0.65*"/>
+        <DataGridTextColumn Header="Allowed VLANs" Binding="{Binding AllowedVlans}" Width="1.45*"/>
+        <DataGridTextColumn Header="PoE" Binding="{Binding Poe}" Width="1.1*"/>
+        <DataGridTextColumn Header="Güç" Binding="{Binding PoePower}" Width="0.8*"/>
+        <DataGridTextColumn Header="Açıklama" Binding="{Binding Description}" Width="2*"/>
+       </DataGrid.Columns>
+      </DataGrid>
+     </Grid>
+    </Border>
+
+    <Grid Grid.Column="2">
+     <Grid.RowDefinitions><RowDefinition Height="1.35*"/><RowDefinition Height="12"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+
+     <Border Background="#0C1422" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="11" Padding="14">
+      <Grid>
+       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="10"/><RowDefinition Height="*"/><RowDefinition Height="10"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+       <Grid>
+        <StackPanel>
+         <TextBlock x:Name="FrontPanelTitleText" Text="Switch Ön Paneli" FontSize="16" FontWeight="SemiBold"/>
+         <TextBlock x:Name="FrontPanelSubText" Text="Porta tıklayarak listede seç" Style="{StaticResource MutedText}" FontSize="11" Margin="0,3,0,0"/>
+        </StackPanel>
+        <Border HorizontalAlignment="Right" VerticalAlignment="Top" Padding="7,3" CornerRadius="5" Background="#15253D">
+         <TextBlock Text="LIVE" Foreground="#78DFA8" FontSize="9" FontWeight="Bold"/>
+        </Border>
+       </Grid>
+       <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+        <ItemsControl x:Name="PhysicalPortsItems">
+         <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="4"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+         <ItemsControl.ItemTemplate>
+          <DataTemplate>
+           <Button Tag="{Binding}" Click="PhysicalPort_Click" Margin="3" Padding="0" BorderThickness="0" Background="Transparent" Cursor="Hand">
+            <Border x:Name="PortCard" Height="92" CornerRadius="7" BorderBrush="#31415B" BorderThickness="1" Background="#111C2C" Padding="8">
+             <Grid>
+              <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+              <Grid>
+               <TextBlock Text="{Binding Interface}" FontSize="10" FontWeight="SemiBold"/>
+               <Ellipse x:Name="PortLed" Width="7" Height="7" Fill="#58677E" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+              </Grid>
+              <StackPanel Grid.Row="1" VerticalAlignment="Bottom">
+               <TextBlock Text="{Binding Pvid, StringFormat=VLAN {0}}" FontSize="9" Foreground="#A3B6CE"/>
+               <TextBlock Text="{Binding RxRate, StringFormat=↓ {0}}" FontSize="9" Foreground="#7EC8FF"/>
+               <TextBlock Text="{Binding TxRate, StringFormat=↑ {0}}" FontSize="9" Foreground="#9FE0B8"/>
+               <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{Binding MacCount, StringFormat={}{0} MAC}" FontSize="9" Foreground="#A3B6CE"/>
+                <TextBlock Text="   ⚡ " FontSize="9" Foreground="#E8C56A"/>
+                <TextBlock Text="{Binding PoePower}" FontSize="9" Foreground="#E8C56A"/>
+               </StackPanel>
+              </StackPanel>
+             </Grid>
+            </Border>
+           </Button>
+           <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding PhysicalState}" Value="up">
+             <Setter TargetName="PortLed" Property="Fill" Value="{StaticResource SuccessBrush}"/>
+             <Setter TargetName="PortCard" Property="BorderBrush" Value="#285B48"/>
+             <Setter TargetName="PortCard" Property="Background" Value="#10251F"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding LinkType}" Value="trunk"><Setter TargetName="PortCard" Property="BorderBrush" Value="#355E99"/></DataTrigger>
+           </DataTemplate.Triggers>
+          </DataTemplate>
+         </ItemsControl.ItemTemplate>
+        </ItemsControl>
+       </ScrollViewer>
+       <StackPanel Grid.Row="4" Orientation="Horizontal">
+        <StackPanel Orientation="Horizontal" Margin="0,0,12,0"><Ellipse Width="7" Height="7" Fill="{StaticResource SuccessBrush}" VerticalAlignment="Center"/><TextBlock Text=" UP" Style="{StaticResource MutedText}" FontSize="10"/></StackPanel>
+        <StackPanel Orientation="Horizontal" Margin="0,0,12,0"><Ellipse Width="7" Height="7" Fill="#58677E" VerticalAlignment="Center"/><TextBlock Text=" DOWN" Style="{StaticResource MutedText}" FontSize="10"/></StackPanel>
+        <StackPanel Orientation="Horizontal"><Rectangle Width="11" Height="7" Stroke="#355E99" StrokeThickness="1" VerticalAlignment="Center"/><TextBlock Text=" TRUNK" Style="{StaticResource MutedText}" FontSize="10"/></StackPanel>
+       </StackPanel>
+      </Grid>
+     </Border>
+
+     <Border Grid.Row="2" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="11" Padding="14">
+      <Grid>
+       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="12"/><RowDefinition Height="Auto"/><RowDefinition Height="12"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+       <Grid>
+        <StackPanel><TextBlock x:Name="SelectedPortLabelText" Text="SEÇİLİ PORT" Style="{StaticResource MutedText}" FontSize="10" FontWeight="SemiBold"/><TextBlock x:Name="SelectedPortNameText" Text="Port seçilmedi" FontSize="18" FontWeight="SemiBold" Margin="0,4,0,0"/></StackPanel>
+        <Button x:Name="EditSelectedPortButton" Content="Düzenle" Style="{StaticResource SecondaryButton}" Padding="10,6" HorizontalAlignment="Right" VerticalAlignment="Center" Click="EditSelectedPort_Click" IsEnabled="False"/>
+       </Grid>
+       <UniformGrid Grid.Row="2" Columns="3">
+        <StackPanel><TextBlock x:Name="SelectedStateLabelText" Text="DURUM" Style="{StaticResource MutedText}" FontSize="9"/><TextBlock x:Name="SelectedPortStateText" Text="-" FontWeight="SemiBold" Margin="0,3,0,0"/></StackPanel>
+        <StackPanel><TextBlock Text="PVID" Style="{StaticResource MutedText}" FontSize="9"/><TextBlock x:Name="SelectedPortPvidText" Text="-" FontWeight="SemiBold" Margin="0,3,0,0"/></StackPanel>
+        <StackPanel><TextBlock Text="PoE" Style="{StaticResource MutedText}" FontSize="9"/><TextBlock x:Name="SelectedPortPoeText" Text="-" FontWeight="SemiBold" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/></StackPanel>
+       </UniformGrid>
+       <StackPanel Grid.Row="4"><TextBlock x:Name="SelectedDescriptionLabelText" Text="AÇIKLAMA" Style="{StaticResource MutedText}" FontSize="9"/><TextBlock x:Name="SelectedPortDescriptionText" Text="-" Margin="0,3,0,0" TextWrapping="Wrap" MaxHeight="38"/></StackPanel>
+      </Grid>
+     </Border>
+    </Grid>
+   </Grid>
+
+   <Border Grid.Row="6" Background="#070B13" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="11" Padding="11">
+    <DockPanel>
+     <Grid DockPanel.Dock="Top" Margin="0,0,0,7">
+      <StackPanel Orientation="Horizontal"><TextBlock x:Name="CliActivityLabelText" Text="CLI Aktivitesi" FontWeight="SemiBold" Foreground="#AEB9CB"/><TextBlock Text="  •  son sorgular" Style="{StaticResource MutedText}" FontSize="10" VerticalAlignment="Center"/></StackPanel>
+      <Button x:Name="ClearCliButton" Content="Temizle" Style="{StaticResource SecondaryButton}" Padding="9,4" HorizontalAlignment="Right" Click="ClearOutput_Click"/>
+     </Grid>
+     <TextBox x:Name="OutputTextBox" IsReadOnly="True" FontFamily="Consolas" FontSize="11" Background="Transparent" BorderThickness="0"
+              VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" TextWrapping="NoWrap"/>
+    </DockPanel>
+   </Border>
+  </Grid>
+
+  <Grid x:Name="BusyOverlay" Grid.ColumnSpan="2" Visibility="Collapsed" Background="#C0080D18" Panel.ZIndex="1000">
+   <Border Width="360" Padding="25" CornerRadius="15" Background="#111B2C" BorderBrush="#2C3D59" BorderThickness="1" HorizontalAlignment="Center" VerticalAlignment="Center">
+    <StackPanel>
+     <Grid><TextBlock Text="Switch ile iletişim kuruluyor" Style="{StaticResource MutedText}" FontSize="10"/><TextBlock Text="SSH" HorizontalAlignment="Right" Foreground="{StaticResource AccentBrush}" FontWeight="Bold" FontSize="10"/></Grid>
+     <ProgressBar Height="5" Margin="0,13,0,0" IsIndeterminate="True" Foreground="{StaticResource AccentBrush}" Background="#26344D"/>
+     <TextBlock x:Name="BusyMessageText" Text="İşlem yapılıyor..." FontSize="17" FontWeight="SemiBold" Margin="0,16,0,0" HorizontalAlignment="Center"/>
+    </StackPanel>
+   </Border>
+  </Grid>
+ </Grid>
+</Grid>
+</Window>

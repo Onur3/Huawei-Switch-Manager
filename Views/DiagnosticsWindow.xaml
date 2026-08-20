@@ -1,0 +1,424 @@
+<Window x:Class="HuaweiSwitchManager.Views.DiagnosticsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Sistem Kontrolleri"
+        Width="1180" Height="790"
+        MinWidth="980" MinHeight="680"
+        WindowStyle="None"
+        WindowStartupLocation="CenterOwner"
+        Background="{StaticResource BgBrush}" Icon="/Resources/AppIcon.ico">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="48"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <Border Background="#0A101C" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1"
+                MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
+            <Grid Margin="14,0,8,0">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="Sistem Kontrolleri" FontWeight="SemiBold"/>
+                    <TextBlock Text="  •  sistem görünümü" Style="{StaticResource MutedText}"
+                               FontSize="12" VerticalAlignment="Center"/>
+                </StackPanel>
+                <Button Content="✕" Style="{StaticResource TitleBarButton}"
+                        HorizontalAlignment="Right" IsCancel="True" Click="Close_Click"/>
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="1" Margin="22">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="16"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Text="Yönetim ve Güvenlik Görünümü" FontSize="25" FontWeight="SemiBold"/>
+                    <TextBlock Text="Web Manager, aktif oturumlar, AAA hesapları, SSH ve SNMP ayrı bölümlerde incelenir."
+                               Style="{StaticResource MutedText}" Margin="0,6,0,0"/>
+                </StackPanel>
+                <Button Grid.Column="1" x:Name="RefreshDiagnosticsButton" Content="↻  Görünümü Yenile"
+                        Style="{StaticResource PrimaryButton}"
+                        Click="RunAll_Click"/>
+            </Grid>
+
+            <TabControl Grid.Row="2" x:Name="DiagnosticsTabs" SelectionChanged="DiagnosticsTabs_SelectionChanged">
+                <!-- Overview -->
+                <TabItem Header="Genel" Tag="overview">
+                    <Grid Margin="0,16,0,0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="14"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="14"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <Grid>
+                            <StackPanel>
+                                <TextBlock Text="Yönetim Özeti" FontSize="20" FontWeight="SemiBold"/>
+                                <TextBlock Text="Özet veriler otomatik okunur; detay sekmeleri aynı cache'i kullanır."
+                                           Style="{StaticResource MutedText}" Margin="0,4,0,0"/>
+                            </StackPanel>
+                            <Border HorizontalAlignment="Right" VerticalAlignment="Center"
+                                    Background="#12253B" CornerRadius="7" Padding="9,5">
+                                <TextBlock Text="LIVE SUMMARY" Foreground="#9CC3FF"
+                                           FontSize="9" FontWeight="Bold"/>
+                            </Border>
+                        </Grid>
+                        <UniformGrid Grid.Row="2" Columns="5">
+                            <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14" Margin="0,0,9,0">
+                                <StackPanel><TextBlock Text="WEB MANAGER" Style="{StaticResource MutedText}"/><TextBlock x:Name="OverviewWebText" Text="-" FontSize="18" FontWeight="SemiBold" Margin="0,7,0,0"/></StackPanel>
+                            </Border>
+                            <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14" Margin="0,0,9,0">
+                                <StackPanel><TextBlock Text="AKTİF OTURUM" Style="{StaticResource MutedText}"/><TextBlock x:Name="OverviewSessionText" Text="-" FontSize="18" FontWeight="SemiBold" Margin="0,7,0,0"/></StackPanel>
+                            </Border>
+                            <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14" Margin="0,0,9,0">
+                                <StackPanel><TextBlock Text="AAA HESABI" Style="{StaticResource MutedText}"/><TextBlock x:Name="OverviewAccountText" Text="-" FontSize="18" FontWeight="SemiBold" Margin="0,7,0,0"/></StackPanel>
+                            </Border>
+                            <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14" Margin="0,0,9,0">
+                                <StackPanel><TextBlock Text="SSH / STELNET" Style="{StaticResource MutedText}"/><TextBlock x:Name="OverviewSshText" Text="-" FontSize="18" FontWeight="SemiBold" Margin="0,7,0,0"/></StackPanel>
+                            </Border>
+                            <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14">
+                                <StackPanel><TextBlock Text="SNMP" Style="{StaticResource MutedText}"/><TextBlock x:Name="OverviewSnmpText" Text="-" FontSize="18" FontWeight="SemiBold" Margin="0,7,0,0"/></StackPanel>
+                            </Border>
+                        </UniformGrid>
+
+                        <Border Grid.Row="4" Background="#070B13" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="12">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Top" Text="DENETİM GÜNLÜĞÜ" Style="{StaticResource MutedText}" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                                <TextBox x:Name="AuditOutputTextBox" IsReadOnly="True" FontFamily="Consolas" FontSize="12"
+                                         Background="Transparent" BorderThickness="0" TextWrapping="NoWrap"
+                                         VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+                            </DockPanel>
+                        </Border>
+                    </Grid>
+                </TabItem>
+
+                <!-- Active sessions -->
+                <TabItem Header="Aktif Oturumlar" Tag="sessions">
+                    <Grid Margin="0,16,0,0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="12"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="12"/>
+                            <RowDefinition Height="150"/>
+                        </Grid.RowDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="Switch'e Şu Anda Bağlı Kullanıcılar" FontSize="20" FontWeight="SemiBold"/>
+                            <TextBlock Text="Console / SSH / Telnet oturumları display users ile; privilege seviyesi display user-interface ile eşleştirilir."
+                                       Style="{StaticResource MutedText}" Margin="0,5,0,0"/>
+                        </StackPanel>
+                        <DataGrid Grid.Row="2" x:Name="ActiveSessionsGrid" AlternationCount="2">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Interface" Binding="{Binding Interface}" Width="1.2*"/>
+                                <DataGridTextColumn Header="Tip" Binding="{Binding SessionType}" Width="0.9*"/>
+                                <DataGridTextColumn Header="IP / Adres" Binding="{Binding Address}" Width="1.5*"/>
+                                <DataGridTextColumn Header="Kullanıcı" Binding="{Binding Username}" Width="1.3*"/>
+                                <DataGridTextColumn Header="Privilege" Binding="{Binding Privilege}" Width="0.8*"/>
+                                <DataGridTextColumn Header="Auth" Binding="{Binding Authentication}" Width="0.9*"/>
+                                <DataGridTextColumn Header="Idle" Binding="{Binding IdleTime}" Width="0.9*"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <Border Grid.Row="4" Background="#070B13" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="9" Padding="10">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Top" Text="AKTİF WEB OTURUMLARI" Style="{StaticResource MutedText}" FontWeight="SemiBold" Margin="0,0,0,7"/>
+                                <TextBox x:Name="WebUsersRawTextBox" IsReadOnly="True" FontFamily="Consolas" FontSize="12"
+                                         Background="Transparent" BorderThickness="0" VerticalScrollBarVisibility="Auto"/>
+                            </DockPanel>
+                        </Border>
+                    </Grid>
+                </TabItem>
+
+                <!-- Accounts -->
+                <TabItem Header="Kullanıcılar &amp; AAA" Tag="accounts">
+                    <Grid Margin="0,16,0,0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="12"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="Tanımlı Yönetim Hesapları" FontSize="20" FontWeight="SemiBold"/>
+                            <TextBlock Text="AAA local-user seviyesi ve service-type bilgisi, SSH user özellikleriyle birleştirilir."
+                                       Style="{StaticResource MutedText}" Margin="0,5,0,0"/>
+                        </StackPanel>
+                        <DataGrid Grid.Row="2" x:Name="AccountsGrid" AlternationCount="2">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Kullanıcı" Binding="{Binding Username}" Width="1.4*"/>
+                                <DataGridTextColumn Header="Level" Binding="{Binding Privilege}" Width="0.7*"/>
+                                <DataGridTextColumn Header="AAA Service Types" Binding="{Binding ServiceTypes}" Width="1.8*"/>
+                                <DataGridTextColumn Header="SSH Auth" Binding="{Binding SshAuthentication}" Width="1.4*"/>
+                                <DataGridTextColumn Header="SSH Service" Binding="{Binding SshServiceTypes}" Width="1.5*"/>
+                                <DataGridTextColumn Header="Web" Binding="{Binding WebAccess}" Width="0.8*"/>
+                                <DataGridTextColumn Header="SSH" Binding="{Binding SshAccess}" Width="0.8*"/>
+                                <DataGridTextColumn Header="Access Limit" Binding="{Binding AccessLimit}" Width="0.9*"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
+                </TabItem>
+
+                <!-- Web -->
+                <TabItem Header="Web Manager" Tag="web">
+                    <Grid Margin="0,16,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.15*"/>
+                            <ColumnDefinition Width="14"/>
+                            <ColumnDefinition Width="1*"/>
+                        </Grid.ColumnDefinitions>
+                        <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="12">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Top" Text="WEB MANAGER AYARLARI" Style="{StaticResource MutedText}" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                                <DataGrid x:Name="WebPropertiesGrid" AlternationCount="2">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Özellik" Binding="{Binding Property}" Width="1.6*"/>
+                                        <DataGridTextColumn Header="Değer" Binding="{Binding Value}" Width="1.5*"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </DockPanel>
+                        </Border>
+                        <Border Grid.Column="2" Background="#070B13" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="12">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Top" Text="RAW OUTPUT" Style="{StaticResource MutedText}" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                                <TextBox x:Name="WebRawTextBox" IsReadOnly="True" FontFamily="Consolas" FontSize="12"
+                                         Background="Transparent" BorderThickness="0" TextWrapping="NoWrap"
+                                         VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+                            </DockPanel>
+                        </Border>
+                    </Grid>
+                </TabItem>
+
+                <!-- SSH -->
+                <TabItem Header="SSH" Tag="ssh">
+                    <Grid Margin="0,16,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.1*"/>
+                            <ColumnDefinition Width="14"/>
+                            <ColumnDefinition Width="1*"/>
+                        </Grid.ColumnDefinitions>
+                        <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="12">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Top" Text="SSH SERVER DURUMU" Style="{StaticResource MutedText}" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                                <DataGrid x:Name="SshPropertiesGrid" AlternationCount="2">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Özellik" Binding="{Binding Property}" Width="1.7*"/>
+                                        <DataGridTextColumn Header="Değer" Binding="{Binding Value}" Width="1.2*"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </DockPanel>
+                        </Border>
+                        <Border Grid.Column="2" Background="#070B13" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="12">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Top" Text="SSH USER INFORMATION" Style="{StaticResource MutedText}" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                                <TextBox x:Name="SshRawTextBox" IsReadOnly="True" FontFamily="Consolas" FontSize="12"
+                                         Background="Transparent" BorderThickness="0" TextWrapping="NoWrap"
+                                         VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+                            </DockPanel>
+                        </Border>
+                    </Grid>
+                </TabItem>
+
+                <!-- SNMP -->
+                <TabItem Header="SNMP" Tag="snmp">
+                    <Grid Margin="0,16,0,0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="14"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <UniformGrid Columns="5">
+                            <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="13" Margin="0,0,9,0">
+                                <StackPanel><TextBlock Text="AGENT" Style="{StaticResource MutedText}"/><TextBlock x:Name="SnmpAgentText" Text="-" FontSize="17" FontWeight="SemiBold" Margin="0,6,0,0"/></StackPanel>
+                            </Border>
+                            <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="13" Margin="0,0,9,0">
+                                <StackPanel><TextBlock Text="VERSİYON" Style="{StaticResource MutedText}"/><TextBlock x:Name="SnmpVersionText" Text="-" FontSize="17" FontWeight="SemiBold" Margin="0,6,0,0"/></StackPanel>
+                            </Border>
+                            <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="13" Margin="0,0,9,0">
+                                <StackPanel><TextBlock Text="V3 USERS" Style="{StaticResource MutedText}"/><TextBlock x:Name="SnmpV3UsersText" Text="-" FontSize="17" FontWeight="SemiBold" Margin="0,6,0,0"/></StackPanel>
+                            </Border>
+                            <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="13" Margin="0,0,9,0">
+                                <StackPanel><TextBlock Text="GROUPS" Style="{StaticResource MutedText}"/><TextBlock x:Name="SnmpGroupsText" Text="-" FontSize="17" FontWeight="SemiBold" Margin="0,6,0,0"/></StackPanel>
+                            </Border>
+                            <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="13">
+                                <StackPanel><TextBlock Text="TARGET HOSTS" Style="{StaticResource MutedText}"/><TextBlock x:Name="SnmpTargetsText" Text="-" FontSize="17" FontWeight="SemiBold" Margin="0,6,0,0"/></StackPanel>
+                            </Border>
+                        </UniformGrid>
+
+                        <TabControl Grid.Row="2">
+                            <TabItem Header="SNMP Kullanıcıları">
+                                <DataGrid x:Name="SnmpUsersGrid" Margin="0,12,0,0" AlternationCount="2">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="User" Binding="{Binding Username}" Width="1.3*"/>
+                                        <DataGridTextColumn Header="Group" Binding="{Binding Group}" Width="1.2*"/>
+                                        <DataGridTextColumn Header="Auth" Binding="{Binding Authentication}" Width="1.1*"/>
+                                        <DataGridTextColumn Header="Privacy" Binding="{Binding Privacy}" Width="1.1*"/>
+                                        <DataGridTextColumn Header="State" Binding="{Binding State}" Width="0.9*"/>
+                                        <DataGridTextColumn Header="ACL" Binding="{Binding Acl}" Width="0.8*"/>
+                                        <DataGridTextColumn Header="Engine ID" Binding="{Binding EngineId}" Width="1.8*"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </TabItem>
+
+                            <TabItem Header="SNMP Grupları">
+                                <DataGrid x:Name="SnmpGroupsGrid" Margin="0,12,0,0" AlternationCount="2">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Group" Binding="{Binding Group}" Width="1.3*"/>
+                                        <DataGridTextColumn Header="Security Model" Binding="{Binding SecurityModel}" Width="1.5*"/>
+                                        <DataGridTextColumn Header="Read View" Binding="{Binding ReadView}" Width="1.2*"/>
+                                        <DataGridTextColumn Header="Write View" Binding="{Binding WriteView}" Width="1.2*"/>
+                                        <DataGridTextColumn Header="Notify View" Binding="{Binding NotifyView}" Width="1.2*"/>
+                                        <DataGridTextColumn Header="ACL" Binding="{Binding Acl}" Width="0.8*"/>
+                                        <DataGridTextColumn Header="Storage" Binding="{Binding Storage}" Width="1*"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </TabItem>
+
+                            <TabItem Header="Raw">
+                                <Grid Margin="0,12,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="1*"/>
+                                        <ColumnDefinition Width="14"/>
+                                        <ColumnDefinition Width="1*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="12">
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Top" Text="SNMP SİSTEM BİLGİSİ" Style="{StaticResource MutedText}" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                                            <TextBox x:Name="SnmpInfoTextBox" IsReadOnly="True" FontFamily="Consolas" FontSize="12"
+                                                     Background="Transparent" BorderThickness="0" TextWrapping="NoWrap"
+                                                     VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+                                        </DockPanel>
+                                    </Border>
+                                    <Border Grid.Column="2" Background="#070B13" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="12">
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Top" Text="SNMP CONFIG / COMMUNITY / USM / GROUP / TARGET" Style="{StaticResource MutedText}" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                                            <TextBox x:Name="SnmpRawTextBox" IsReadOnly="True" FontFamily="Consolas" FontSize="12"
+                                                     Background="Transparent" BorderThickness="0" TextWrapping="NoWrap"
+                                                     VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+                                        </DockPanel>
+                                    </Border>
+                                </Grid>
+                            </TabItem>
+                        </TabControl>
+                    </Grid>
+                </TabItem>
+
+                <!-- Neighbors -->
+                <TabItem Header="Komşular" Tag="neighbors">
+                    <Grid Margin="0,16,0,0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="12"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="LLDP Komşu Cihazları" FontSize="20" FontWeight="SemiBold"/>
+                                <TextBlock Text="Local port, komşu cihaz, karşı port, chassis ID ve yönetim IP bilgileri."
+                                           Style="{StaticResource MutedText}" Margin="0,5,0,0"/>
+                            </StackPanel>
+                            <TextBlock Grid.Column="1" x:Name="NeighborCountText" Text="0 komşu"
+                                       Foreground="{StaticResource AccentBrush}" FontSize="16" FontWeight="SemiBold"
+                                       VerticalAlignment="Center"/>
+                        </Grid>
+                        <DataGrid Grid.Row="2" x:Name="NeighborsGrid" AlternationCount="2">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Local Port" Binding="{Binding LocalInterface}" Width="1.3*"/>
+                                <DataGridTextColumn Header="Komşu Cihaz" Binding="{Binding NeighborDevice}" Width="1.7*"/>
+                                <DataGridTextColumn Header="Komşu Port" Binding="{Binding NeighborInterface}" Width="1.4*"/>
+                                <DataGridTextColumn Header="Management IP" Binding="{Binding ManagementAddress}" Width="1.3*"/>
+                                <DataGridTextColumn Header="Chassis ID" Binding="{Binding ChassisId}" Width="1.4*"/>
+                                <DataGridTextColumn Header="Capabilities" Binding="{Binding Capabilities}" Width="1.4*"/>
+                                <DataGridTextColumn Header="Expire" Binding="{Binding ExpireTime}" Width="0.8*"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
+                </TabItem>
+
+                <!-- MAC -->
+                <TabItem Header="MAC / Port Takibi" Tag="mac">
+                    <Grid Margin="0,16,0,0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="12"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="12"/>
+                            <RowDefinition Height="165"/>
+                        </Grid.RowDefinitions>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="12"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="MAC Address / Port Takibi" FontSize="20" FontWeight="SemiBold"/>
+                                <TextBlock Text="MAC veya port ara. Snapshot yenilendiğinde MAC başka porta taşındıysa hareket kaydı oluşturulur."
+                                           Style="{StaticResource MutedText}" Margin="0,5,0,0"/>
+                            </StackPanel>
+                            <TextBox Grid.Column="1" x:Name="MacSearchTextBox" Width="230" Height="38"
+                                     VerticalAlignment="Center" TextChanged="MacSearchTextBox_TextChanged"/>
+                            <Button Grid.Column="3" x:Name="RefreshMacButton" Content="↻  MAC Yenile"
+                                    Style="{StaticResource SecondaryButton}" Click="RefreshMacButton_Click"
+                                    VerticalAlignment="Center"/>
+                        </Grid>
+
+                        <DataGrid Grid.Row="2" x:Name="MacGrid" AlternationCount="2">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="MAC Address" Binding="{Binding MacAddress}" Width="1.5*"/>
+                                <DataGridTextColumn Header="VLAN" Binding="{Binding Vlan}" Width="0.8*"/>
+                                <DataGridTextColumn Header="Port" Binding="{Binding Port}" Width="1.4*"/>
+                                <DataGridTextColumn Header="Type" Binding="{Binding Type}" Width="1*"/>
+                                <DataGridTextColumn Header="Takip" Binding="{Binding TrackingState}" Width="1*"/>
+                                <DataGridTextColumn Header="Önceki Port" Binding="{Binding PreviousPort}" Width="1.3*"/>
+                                <DataGridTextColumn Header="İlk Görülme" Binding="{Binding FirstSeenText}" Width="1.35*"/>
+                                <DataGridTextColumn Header="Son Görülme" Binding="{Binding LastSeenText}" Width="1.35*"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+
+                        <Border Grid.Row="4" Background="#070B13" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="10">
+                            <DockPanel>
+                                <Grid DockPanel.Dock="Top" Margin="0,0,0,7">
+                                    <TextBlock Text="PORT DEĞİŞİM GEÇMİŞİ" Style="{StaticResource MutedText}" FontWeight="SemiBold"/>
+                                    <TextBlock x:Name="MacCountText" Text="0 MAC" HorizontalAlignment="Right" Foreground="{StaticResource AccentBrush}"/>
+                                </Grid>
+                                <DataGrid x:Name="MacMovesGrid" AlternationCount="2">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Zaman" Binding="{Binding TimeText}" Width="1.2*"/>
+                                        <DataGridTextColumn Header="MAC" Binding="{Binding MacAddress}" Width="1.5*"/>
+                                        <DataGridTextColumn Header="VLAN" Binding="{Binding Vlan}" Width="0.8*"/>
+                                        <DataGridTextColumn Header="Önceki Port" Binding="{Binding FromPort}" Width="1.4*"/>
+                                        <DataGridTextColumn Header="Yeni Port" Binding="{Binding ToPort}" Width="1.4*"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </DockPanel>
+                        </Border>
+                    </Grid>
+                </TabItem>
+            </TabControl>
+        </Grid>
+
+        <Grid x:Name="BusyOverlay" Grid.RowSpan="2" Visibility="Collapsed" Background="#B8080D18" Panel.ZIndex="1000">
+            <Border Width="330" Padding="22" CornerRadius="13" Background="#111B2C"
+                    BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                <StackPanel>
+                    <ProgressBar Height="5" IsIndeterminate="True"
+                                 Foreground="{StaticResource AccentBrush}" Background="#26344D"/>
+                    <TextBlock x:Name="BusyText" Text="Kontrol ediliyor..."
+                               FontSize="16" FontWeight="SemiBold"
+                               HorizontalAlignment="Center" Margin="0,16,0,0"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>
