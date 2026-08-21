@@ -44,7 +44,17 @@ public partial class MainWindow : Window
         foreach (var profile in _profileStore.Load())
             _switches.Add(profile);
 
-      
+        if (_switches.Count == 0)
+        {
+            _switches.Add(new SwitchDevice
+            {
+                Name = "SW04 - Örme",
+                Host = "10.100.23.14",
+                Port = 22,
+                SaveCredentials = true
+            });
+            _profileStore.Save(_switches);
+        }
     }
 
     private void SelectLanguageInUi()
