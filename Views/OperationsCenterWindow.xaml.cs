@@ -312,7 +312,7 @@ public partial class OperationsCenterWindow : Window
     {
         BusyText.Text = text;
         BusyOverlay.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
-        RefreshPanelButton.IsEnabled = !busy;
+        RefreshOperationsButton.IsEnabled = !busy;
     }
 
     private void TitleBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)

@@ -7,6 +7,7 @@ using System.Windows.Data;
 using System.Windows.Media;
 using HuaweiSwitchManager.Models;
 using HuaweiSwitchManager.Services;
+using System.ComponentModel;
 
 namespace HuaweiSwitchManager.Views;
 
