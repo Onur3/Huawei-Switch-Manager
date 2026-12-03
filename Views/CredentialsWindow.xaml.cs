@@ -1,21 +1,19 @@
 using System.Windows;
-using System.Windows.Input;
 using HuaweiSwitchManager.Models;
+using HuaweiSwitchManager.Services;
 
 namespace HuaweiSwitchManager.Views;
 
 public partial class CredentialsWindow : Window
 {
-    private readonly SwitchDevice _device;
     public SwitchCredentials? Credentials { get; private set; }
     public bool SaveCredential => SaveCredentialCheckBox.IsChecked == true;
 
     public CredentialsWindow(SwitchDevice device, SwitchCredentials? existing = null)
     {
         InitializeComponent();
-        _device = device;
-        DeviceText.Text = $"{device.Name}  •  {device.Host}:{device.Port}";
-
+        SaveCredentialCheckBox.IsChecked = device.SaveCredentials;
+        DeviceText.Text = $"{device.Name}  ·  {device.Host}:{device.Port}";
         if (existing != null)
         {
             UsernameTextBox.Text = existing.Username;
@@ -29,17 +27,19 @@ public partial class CredentialsWindow : Window
         };
     }
 
-    private void TitleBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
-    {
-        if (e.ButtonState == MouseButtonState.Pressed) DragMove();
-    }
-
     private void Connect_Click(object sender, RoutedEventArgs e)
     {
-        if (string.IsNullOrWhiteSpace(UsernameTextBox.Text) || string.IsNullOrEmpty(PasswordBox.Password))
+        if (string.IsNullOrWhiteSpace(UsernameTextBox.Text))
         {
-            MessageBox.Show("Kullanıcı adı ve parola gerekli.", "Eksik Bilgi",
-                MessageBoxButton.OK, MessageBoxImage.Warning);
+            ErrorText.Text = LocalizationService.T("UsernameRequired");
+            UsernameTextBox.Focus();
+            return;
+        }
+
+        if (string.IsNullOrEmpty(PasswordBox.Password))
+        {
+            ErrorText.Text = LocalizationService.T("PasswordRequired");
+            PasswordBox.Focus();
             return;
         }
 
@@ -48,14 +48,13 @@ public partial class CredentialsWindow : Window
             Username = UsernameTextBox.Text.Trim(),
             Password = PasswordBox.Password
         };
-
         DialogResult = true;
-        Close();
     }
 
-    private void Cancel_Click(object sender, RoutedEventArgs e)
+    private void FieldChanged(object sender, RoutedEventArgs e)
     {
-        DialogResult = false;
-        Close();
+        if (ErrorText != null) ErrorText.Text = "";
     }
+
+    private void Cancel_Click(object sender, RoutedEventArgs e) => DialogResult = false;
 }

@@ -39,7 +39,14 @@ The interface is designed for daily IT and network operations while preserving d
 
 ## Port Management
 
-The main workspace provides a complete port overview.
+Choose a saved device in the sidebar and select **Connect**. Use **Add device**
+to enter a name, address, and SSH port. Search by interface, PVID, or description
+with **Ctrl+F**, or filter ports by link state. The **Table** and **Front panel**
+tabs share the same filters. Select a port to see its status, traffic, and
+configuration in the inspector. The sidebar opens System Checks, Operations
+Center, and the CLI terminal. Use **Command output** to inspect switch responses.
+
+The main workspace provides a port overview.
 
 | Information | Description |
 |---|---|
@@ -424,7 +431,7 @@ display lldp neighbor
 ping 10.100.23.1
 ```
 
-Commands that may modify the switch configuration are routed through the application's confirmation workflow.
+Commands outside the direct diagnostic allowlist require confirmation. The terminal accepts one command at a time. The plain `save` command uses the configuration save workflow.
 
 This preserves the safety model even when using the integrated terminal.
 
@@ -460,7 +467,9 @@ The user sees the command plan before it is executed.
 
 The application tracks whether configuration changes were made during the current session.
 
-Configuration can be saved manually.
+Configuration can be saved manually. The application checks for a completed CLI
+response and an explicit success message before clearing the unsaved state. A
+rejected or interrupted command plan can leave partial changes on the device.
 
 On application exit, the user can also be asked whether the current switch configuration should be saved.
 
@@ -507,6 +516,12 @@ Passwords are not written to the audit log.
 ---
 
 # Credential Security
+
+The first connection to a profile asks you to verify the switch's SHA-256 SSH
+host key fingerprint against a trusted source. The approved fingerprint is
+saved with the profile. A subsequent mismatch blocks the connection. After a
+verified host key rotation, create a new profile to approve the replacement
+fingerprint.
 
 Saved credentials are stored using **Windows Credential Manager**.
 
@@ -668,6 +683,12 @@ Run:
 
 ```bash
 dotnet run
+```
+
+Run the offline regression checks:
+
+```bash
+dotnet run --project Tests/Regressions.csproj -c Release
 ```
 
 Or open:

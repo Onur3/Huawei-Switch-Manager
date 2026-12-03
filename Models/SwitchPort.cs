@@ -13,7 +13,8 @@ public class SwitchPort
     public string PoePower { get; set; } = "-";
     public string RxRate { get; set; } = "-";
     public string TxRate { get; set; } = "-";
-    public int MacCount { get; set; } = 0;
+    public int? MacCount { get; set; }
+    public string MacCountText => MacCount?.ToString() ?? "—";
     public string Speed { get; set; } = "";
     public string Duplex { get; set; } = "";
     public bool IsUp => PhysicalState.Equals("up", StringComparison.OrdinalIgnoreCase);

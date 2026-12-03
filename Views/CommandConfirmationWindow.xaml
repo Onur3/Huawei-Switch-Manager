@@ -1,63 +1,42 @@
 <Window x:Class="HuaweiSwitchManager.Views.CommandConfirmationWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Komut Onayı"
-        Width="720" Height="560"
-        MinWidth="620" MinHeight="460"
-        WindowStartupLocation="CenterOwner"
-        WindowStyle="None"
-        Background="{StaticResource BgBrush}" Icon="/Resources/AppIcon.ico">
-    <Grid>
-<Grid.RowDefinitions><RowDefinition Height="48"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-<Border Background="#0A101C" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown"><Grid Margin="14,0,8,0"><TextBlock Text="Konfigürasyon Onayı" FontWeight="SemiBold" VerticalAlignment="Center"/><Button Content="✕" Style="{StaticResource TitleBarButton}" HorizontalAlignment="Right" IsCancel="True" Click="Cancel_Click"/></Grid></Border>
-<Grid Grid.Row="1" Margin="22">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="10"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="16"/>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="18"/>
-            <RowDefinition Height="Auto"/>
-        </Grid.RowDefinitions>
+        xmlns:loc="clr-namespace:HuaweiSwitchManager.Services"
+        Title="{loc:LocalizedText ReviewCommandsTitle}" Width="610" Height="475" WindowStartupLocation="CenterOwner" Style="{StaticResource DialogWindow}">
+    <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Background="{StaticResource PanelBrush}">
+        <DockPanel>
+            <Border DockPanel.Dock="Top" Height="42" Background="{StaticResource RailBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1">
+                <DockPanel Margin="18,0,5,0">
+                    <Button DockPanel.Dock="Right" Style="{StaticResource DialogClose}"
+                            AutomationProperties.Name="{loc:LocalizedText Close}" Click="Cancel_Click"/>
+                    <TextBlock Text="{loc:LocalizedText ReviewCommandsTitle}" Style="{StaticResource MutedText}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                </DockPanel>
+            </Border>
 
-        <StackPanel>
-            <TextBlock x:Name="TitleText" FontSize="22" FontWeight="SemiBold"/>
-            <TextBlock Text="Bu işlem switch konfigürasyonunu değiştirecek."
-                       Foreground="{StaticResource WarningBrush}" Margin="0,6,0,0"/>
-        </StackPanel>
+            <Border DockPanel.Dock="Bottom" Padding="22,14" Background="{StaticResource RailBrush}"
+                    BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Content="{loc:LocalizedText Cancel}" Style="{StaticResource SecondaryButton}" MinWidth="92"
+                            Margin="0,0,8,0" IsCancel="True" Click="Cancel_Click"/>
+                    <Button Content="{loc:LocalizedText ApplyCommands}" Style="{StaticResource DangerButton}" Click="Confirm_Click"/>
+                </StackPanel>
+            </Border>
 
-        <TextBlock Grid.Row="2" x:Name="DescriptionText"
-                   Style="{StaticResource MutedText}" TextWrapping="Wrap"/>
-
-        <Border Grid.Row="4" Background="#080D18" BorderBrush="{StaticResource BorderBrush}"
-                BorderThickness="1" CornerRadius="8" Padding="14">
-            <DockPanel>
-                <TextBlock DockPanel.Dock="Top" Text="Çalıştırılacak Komutlar"
-                           Foreground="{StaticResource TextSecondaryBrush}" FontWeight="SemiBold"
-                           Margin="0,0,0,10"/>
-                <TextBox x:Name="CommandsTextBox"
-                         IsReadOnly="True"
-                         FontFamily="Consolas"
-                         FontSize="13"
-                         Background="Transparent"
-                         BorderThickness="0"
-                         TextWrapping="NoWrap"
-                         VerticalScrollBarVisibility="Auto"
-                         HorizontalScrollBarVisibility="Auto"/>
+            <DockPanel Margin="23,19,23,20">
+                <StackPanel DockPanel.Dock="Top">
+                    <TextBlock x:Name="TitleText" Style="{StaticResource DialogTitle}"/>
+                    <TextBlock x:Name="DescriptionText" Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,5,0,13"/>
+                    <Border x:Name="TargetPanel" Background="{StaticResource WarningSurfaceBrush}" CornerRadius="8" Padding="11" Margin="0,0,0,13">
+                        <StackPanel>
+                            <TextBlock Text="{loc:LocalizedText ReviewTarget}" Foreground="{StaticResource WarningBrush}" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="TargetText" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
+                    <Label Content="{loc:LocalizedText CommandPreview}" Style="{StaticResource FieldLabel}" Target="{Binding ElementName=CommandsTextBox}"/>
+                </StackPanel>
+                <TextBox x:Name="CommandsTextBox" IsReadOnly="True" FontFamily="Consolas" FontSize="13" TextWrapping="NoWrap"
+                         VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
             </DockPanel>
-        </Border>
-
-        <Grid Grid.Row="6">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="10"/>
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-            <Button Grid.Column="1" Content="Vazgeç" Style="{StaticResource SecondaryButton}" MinWidth="100" Click="Cancel_Click"/>
-            <Button Grid.Column="3" Content="Onayla ve Çalıştır" Style="{StaticResource DangerButton}" MinWidth="160" Click="Confirm_Click"/>
-        </Grid>
-    </Grid>
-</Grid>
+        </DockPanel>
+    </Border>
 </Window>

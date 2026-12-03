@@ -51,6 +51,7 @@ public partial class DiagnosticsWindow : Window
         _macView = CollectionViewSource.GetDefaultView(_macAddresses);
         _macView.Filter = FilterMac;
 
+        Closing += (_, e) => e.Cancel = BusyOverlay.Visibility == Visibility.Visible;
         Loaded += async (_, _) => { ApplyLanguage(); await LoadPanelAsync("overview", false); };
     }
 
@@ -739,6 +740,7 @@ public partial class DiagnosticsWindow : Window
     {
         BusyText.Text = text;
         BusyOverlay.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
+        DiagnosticsTabs.IsEnabled = !busy;
         RefreshDiagnosticsButton.IsEnabled = !busy;
     }
 

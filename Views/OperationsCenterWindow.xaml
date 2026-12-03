@@ -8,7 +8,7 @@
     <Grid>
         <Grid.RowDefinitions><RowDefinition Height="48"/><RowDefinition Height="*"/></Grid.RowDefinitions>
 
-        <Border Background="#0A101C" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1"
+        <Border Background="{StaticResource RailBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1"
                 MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
             <Grid Margin="14,0,8,0">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -71,7 +71,7 @@
                                     <TextBlock x:Name="DashboardSummaryText" Text="Switch verileri bekleniyor..." TextWrapping="Wrap"/>
                                 </StackPanel>
                             </Border>
-                            <Border Grid.Column="2" Background="#070B13" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="12">
+                            <Border Grid.Column="2" Background="{StaticResource CanvasInsetBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="12">
                                 <DockPanel>
                                     <TextBlock DockPanel.Dock="Top" Text="DASHBOARD RAW" Style="{StaticResource MutedText}" FontWeight="SemiBold" Margin="0,0,0,8"/>
                                     <TextBox x:Name="HealthRawTextBox" IsReadOnly="True" FontFamily="Consolas" FontSize="12" Background="Transparent" BorderThickness="0" TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
@@ -168,8 +168,8 @@
                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="12"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                         <StackPanel Orientation="Horizontal"><Button Content="Running Config Oku" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="ReadConfig_Click"/><Button Content="Backup Al" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" Click="BackupConfig_Click"/><Button Content="Snapshot ile Diff" Style="{StaticResource SecondaryButton}" Click="DiffConfig_Click"/></StackPanel>
                         <Grid Grid.Row="2"><Grid.ColumnDefinitions><ColumnDefinition Width="1*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="1*"/></Grid.ColumnDefinitions>
-                            <TextBox x:Name="ConfigTextBox" IsReadOnly="True" FontFamily="Consolas" FontSize="12" Background="#070B13" BorderBrush="{StaticResource BorderBrush}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" TextWrapping="NoWrap"/>
-                            <TextBox Grid.Column="2" x:Name="DiffTextBox" IsReadOnly="True" FontFamily="Consolas" FontSize="12" Background="#070B13" BorderBrush="{StaticResource BorderBrush}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" TextWrapping="NoWrap"/>
+                            <TextBox x:Name="ConfigTextBox" IsReadOnly="True" FontFamily="Consolas" FontSize="12" Background="{StaticResource CanvasInsetBrush}" BorderBrush="{StaticResource BorderBrush}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" TextWrapping="NoWrap"/>
+                            <TextBox Grid.Column="2" x:Name="DiffTextBox" IsReadOnly="True" FontFamily="Consolas" FontSize="12" Background="{StaticResource CanvasInsetBrush}" BorderBrush="{StaticResource BorderBrush}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" TextWrapping="NoWrap"/>
                         </Grid>
                     </Grid>
                 </TabItem>
@@ -182,8 +182,8 @@
             </TabControl>
         </Grid>
 
-        <Grid x:Name="BusyOverlay" Grid.RowSpan="2" Visibility="Collapsed" Background="#B8080D18" Panel.ZIndex="1000">
-            <Border Width="350" Padding="23" CornerRadius="13" Background="#111B2C" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <Grid x:Name="BusyOverlay" Grid.RowSpan="2" Visibility="Collapsed" Background="{StaticResource ScrimBrush}" Panel.ZIndex="1000">
+            <Border Width="350" Padding="23" CornerRadius="13" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" HorizontalAlignment="Center" VerticalAlignment="Center">
                 <StackPanel><ProgressBar Height="5" IsIndeterminate="True" Foreground="{StaticResource AccentBrush}"/><TextBlock x:Name="BusyText" Text="Okunuyor..." HorizontalAlignment="Center" FontSize="16" FontWeight="SemiBold" Margin="0,16,0,0"/><TextBlock Text="Yalnızca açık panelin verileri sorgulanıyor." Style="{StaticResource MutedText}" HorizontalAlignment="Center" Margin="0,5,0,0"/></StackPanel>
             </Border>
         </Grid>

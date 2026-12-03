@@ -187,10 +187,10 @@ public class NetworkInventoryParser
     private static string FirstNonEmpty(params string[] values) =>
         values.FirstOrDefault(x => !string.IsNullOrWhiteSpace(x)) ?? "";
 
-    public static string NormalizeMac(string mac)
+    public static string NormalizeMac(string? mac)
     {
         var hex = Regex.Replace(mac ?? "", "[^0-9A-Fa-f]", "").ToUpperInvariant();
-        if (hex.Length != 12) return mac.ToUpperInvariant();
+        if (hex.Length != 12) return mac?.ToUpperInvariant() ?? "";
         return $"{hex[..4]}-{hex.Substring(4,4)}-{hex.Substring(8,4)}";
     }
 }

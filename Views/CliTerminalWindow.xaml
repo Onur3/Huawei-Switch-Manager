@@ -7,7 +7,7 @@
         Background="{StaticResource BgBrush}" Icon="/Resources/AppIcon.ico">
     <Grid>
         <Grid.RowDefinitions><RowDefinition Height="48"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-        <Border Background="#080E18" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1"
+        <Border Background="{StaticResource RailBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1"
                 MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
             <Grid Margin="14,0,8,0">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -27,18 +27,18 @@
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
-            <Border Background="#102033" CornerRadius="8" Padding="10">
+            <Border Background="{StaticResource AccentSurfaceBrush}" CornerRadius="8" Padding="10">
                 <TextBlock x:Name="TerminalNoteText" Text="Komut güvenliği etkin. Yapılandırma komutları onay alınmadan gönderilmez."
-                           Foreground="#BFD7FF" TextWrapping="Wrap"/>
+                           Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap"/>
             </Border>
 
-            <Border Grid.Row="2" Background="#05080F" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="12">
+            <Border Grid.Row="2" Background="{StaticResource CanvasInsetBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="12">
                 <TextBox x:Name="TerminalTextBox"
                          IsReadOnly="True"
                          FontFamily="Consolas"
                          FontSize="13"
                          Background="Transparent"
-                         Foreground="#D8E5F5"
+                         Foreground="{StaticResource TextPrimaryBrush}"
                          BorderThickness="0"
                          VerticalScrollBarVisibility="Auto"
                          HorizontalScrollBarVisibility="Auto"
@@ -54,7 +54,7 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
 
-                <Border Background="#0D1725" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="10,0">
+                <Border Background="{StaticResource CanvasInsetBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="10,0">
                     <TextBlock Text=">" FontFamily="Consolas" FontSize="16" VerticalAlignment="Center" Foreground="{StaticResource AccentBrush}"/>
                 </Border>
 
@@ -62,7 +62,7 @@
                          FontFamily="Consolas" FontSize="13" Height="40"
                          KeyDown="CommandTextBox_KeyDown"/>
 
-                <Button Grid.Column="4" Content="Çalıştır"
+                <Button Grid.Column="4" x:Name="RunCommandButton" Content="Çalıştır"
                         Style="{StaticResource PrimaryButton}"
                         MinWidth="100"
                         Click="RunCommand_Click"/>

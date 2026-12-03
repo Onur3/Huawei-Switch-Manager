@@ -8,170 +8,188 @@ public sealed class HuaweiSshService : IDisposable
 {
     private SshClient? _client;
     private ShellStream? _shell;
+    private string? _prompt;
+    private string? _deviceName;
     private readonly SemaphoreSlim _commandLock = new(1, 1);
 
-    public bool IsConnected => _client?.IsConnected == true;
+    public bool IsConnected => _client?.IsConnected == true && _shell != null;
 
-    public async Task ConnectAsync(SwitchDevice device, SwitchCredentials credentials)
-    {
-        await Task.Run(() =>
+    public Task<string> ConnectAsync(
+        SwitchDevice device, SwitchCredentials credentials, Func<string, bool> confirmHostKey) =>
+        RunLockedAsync(() =>
         {
             Disconnect();
-
+            string? fingerprint = null;
+            string? trustError = null;
+            var expected = device.SshHostKeyFingerprint;
             var info = new PasswordConnectionInfo(
                 device.Host, device.Port, credentials.Username, credentials.Password)
             {
                 Timeout = TimeSpan.FromSeconds(10)
             };
 
-            _client = new SshClient(info);
-            _client.Connect();
-
-            _shell = _client.CreateShellStream(
-                "HuaweiSwitchManager", 140, 45, 1400, 900, 8192);
-
-            Thread.Sleep(250);
-            DrainShell();
-
-            WriteLine("screen-length 0 temporary");
-            Thread.Sleep(200);
-            DrainShell();
+            try
+            {
+                _client = new SshClient(info);
+                _client.HostKeyReceived += (_, e) =>
+                {
+                    var presented = "SHA256:" + e.FingerPrintSHA256;
+                    var pinned = fingerprint ?? expected;
+                    e.CanTrust = string.IsNullOrEmpty(pinned)
+                        ? confirmHostKey(presented)
+                        : string.Equals(pinned, presented, StringComparison.Ordinal);
+                    if (e.CanTrust)
+                        fingerprint = presented;
+                    else
+                        trustError = LocalizationService.T(string.IsNullOrEmpty(pinned)
+                            ? "HostKeyDeclined" : "HostKeyChanged");
+                };
+                _client.Connect();
+                _shell = _client.CreateShellStream("HuaweiSwitchManager", 140, 45, 1400, 900, 8192);
+                ReadResponse("", 10000);
+                var paging = Send("screen-length 0 temporary", 7000);
+                EnsureAccepted(paging);
+                return fingerprint ?? throw new InvalidOperationException(LocalizationService.T("HostKeyDeclined"));
+            }
+            catch (Exception ex)
+            {
+                Disconnect();
+                if (trustError != null) throw new InvalidOperationException(trustError, ex);
+                throw;
+            }
         });
-    }
 
-    public async Task<string> ExecuteAsync(string command, int timeoutMs = 7000)
-    {
-        await _commandLock.WaitAsync();
-        try
+    public Task<string> ExecuteAsync(string command, int timeoutMs = 7000) =>
+        RunLockedAsync(() => Send(command, timeoutMs));
+
+    public Task<string> ExecuteSequenceAsync(IEnumerable<string> commands, int timeoutMsPerCommand = 7000) =>
+        RunLockedAsync(() =>
         {
-            return await Task.Run(() =>
+            var output = new StringBuilder();
+            try
             {
-                EnsureConnected();
-                DrainShell();
-                WriteLine(command);
-                var output = ReadUntilQuiet(timeoutMs);
-                return CleanOutput(output, command);
-            });
-        }
-        finally
-        {
-            _commandLock.Release();
-        }
-    }
-
-    public async Task<string> ExecuteSequenceAsync(IEnumerable<string> commands, int timeoutMsPerCommand = 7000)
-    {
-        await _commandLock.WaitAsync();
-        try
-        {
-            return await Task.Run(() =>
-            {
-                EnsureConnected();
-                var sb = new StringBuilder();
-
                 foreach (var command in commands)
                 {
-                    DrainShell();
-                    WriteLine(command);
-                    var output = ReadUntilQuiet(timeoutMsPerCommand);
-                    sb.AppendLine($"> {command}");
-                    sb.AppendLine(CleanOutput(output, command));
+                    var response = Send(command, timeoutMsPerCommand);
+                    EnsureAccepted(response);
+                    output.AppendLine($"> {command}");
+                    output.AppendLine(response);
                 }
-
-                return sb.ToString().Trim();
-            });
-        }
-        finally
-        {
-            _commandLock.Release();
-        }
-    }
-
-    private void EnsureConnected()
-    {
-        if (_client?.IsConnected != true || _shell == null)
-            throw new InvalidOperationException("SSH bağlantısı açık değil.");
-    }
-
-    private void WriteLine(string command)
-    {
-        _shell!.WriteLine(command);
-        _shell.Flush();
-    }
-
-    private string ReadUntilQuiet(int timeoutMs)
-    {
-        var sb = new StringBuilder();
-        var start = Environment.TickCount64;
-        var lastData = Environment.TickCount64;
-
-        while (Environment.TickCount64 - start < timeoutMs)
-        {
-            if (_shell!.DataAvailable)
+                ReturnToUserView();
+                return output.ToString().Trim();
+            }
+            catch
             {
-                var chunk = _shell.Read();
-                if (!string.IsNullOrEmpty(chunk))
+                if (IsConnected)
                 {
-                    sb.Append(chunk);
-                    lastData = Environment.TickCount64;
+                    try { ReturnToUserView(); }
+                    catch { Disconnect(); }
                 }
+                throw;
             }
-            else
-            {
-                if (sb.Length > 0 && Environment.TickCount64 - lastData > 450)
-                    break;
-                Thread.Sleep(50);
-            }
-        }
+        });
 
-        return sb.ToString();
+    public Task<string> SaveAsync() =>
+        RunLockedAsync(() =>
+        {
+            var response = Send("save", 15000, allowConfirmation: true);
+            EnsureAccepted(response);
+            if (HuaweiCliResponse.NeedsConfirmation(response))
+            {
+                var result = Send("y", 30000);
+                response = string.Join(Environment.NewLine, response, result);
+            }
+            EnsureAccepted(response);
+            if (!HuaweiCliResponse.WasSaved(response))
+                throw new InvalidOperationException(LocalizationService.T("SaveUnverified"));
+            return response;
+        });
+
+    private async Task<T> RunLockedAsync<T>(Func<T> action)
+    {
+        await _commandLock.WaitAsync();
+        try { return await Task.Run(action); }
+        finally { _commandLock.Release(); }
     }
 
-    private void DrainShell()
+    private void ReturnToUserView()
     {
-        if (_shell == null) return;
-        while (_shell.DataAvailable)
+        if (_prompt?.StartsWith('[') != true) return;
+        EnsureAccepted(Send("return", 7000));
+        if (_prompt?.StartsWith('<') != true)
         {
-            _ = _shell.Read();
-            Thread.Sleep(15);
+            Disconnect();
+            throw new InvalidOperationException(LocalizationService.T("CliPromptUnknown"));
         }
     }
 
-    private static string CleanOutput(string output, string command)
+    private string Send(string command, int timeoutMs, bool allowConfirmation = false)
     {
-        var lines = (output ?? "")
-            .Replace("\r", "")
-            .Split('\n')
-            .Select(x => x.TrimEnd())
-            .Where(x => !string.Equals(x.Trim(), command.Trim(), StringComparison.OrdinalIgnoreCase))
-            .ToList();
+        if (!HuaweiCliResponse.IsSingleCommand(command))
+            throw new ArgumentException(LocalizationService.T("SingleCliCommand"), nameof(command));
+        if (!IsConnected)
+            throw new InvalidOperationException(LocalizationService.T("NoConnection"));
 
-        while (lines.Count > 0)
+        try
         {
-            var last = lines[^1].Trim();
-            if ((last.StartsWith("<") && last.EndsWith(">")) ||
-                (last.StartsWith("[") && last.EndsWith("]")))
+            _shell!.WriteLine(command);
+            _shell.Flush();
+            return ReadResponse(command, timeoutMs, allowConfirmation);
+        }
+        catch
+        {
+            Disconnect();
+            throw;
+        }
+    }
+
+    private string ReadResponse(string command, int timeoutMs, bool allowConfirmation = false)
+    {
+        var output = new StringBuilder();
+        var start = Environment.TickCount64;
+        while (IsConnected && Environment.TickCount64 - start < timeoutMs)
+        {
+            if (!_shell!.DataAvailable)
             {
-                lines.RemoveAt(lines.Count - 1);
+                Thread.Sleep(25);
                 continue;
             }
-            break;
+            output.Append(_shell.Read());
+            var text = output.ToString().Replace("\r", "");
+            var confirmation = HuaweiCliResponse.NeedsConfirmation(text);
+            if (confirmation && !allowConfirmation)
+                throw new InvalidOperationException(LocalizationService.T("CliPromptUnknown"));
+
+            var prompt = confirmation ? null : HuaweiCliResponse.GetPrompt(text, _deviceName);
+            if (prompt?.StartsWith('<') == true)
+                _deviceName ??= prompt[1..^1];
+            if (prompt != null || confirmation)
+            {
+                var result = HuaweiCliResponse.Clean(text, command, _prompt, prompt);
+                _prompt = prompt;
+                return result;
+            }
         }
 
-        return string.Join(Environment.NewLine, lines).Trim();
+        throw new TimeoutException(LocalizationService.T("CliPromptUnknown"));
+    }
+
+    private static void EnsureAccepted(string response)
+    {
+        if (HuaweiCliResponse.WasRejected(response))
+            throw new InvalidOperationException($"{LocalizationService.T("CliRejected")}\n\n{response}");
     }
 
     public void Disconnect()
     {
-        try { _shell?.Dispose(); } catch { }
-        try
-        {
-            if (_client?.IsConnected == true) _client.Disconnect();
-            _client?.Dispose();
-        }
-        catch { }
+        var shell = _shell;
+        var client = _client;
         _shell = null;
         _client = null;
+        _prompt = null;
+        _deviceName = null;
+        try { shell?.Dispose(); } catch { }
+        try { client?.Dispose(); } catch { }
     }
 
     public void Dispose()

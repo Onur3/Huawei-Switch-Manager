@@ -43,11 +43,6 @@ public class PortTelemetryService
             var port = ports.FirstOrDefault(p => NormalizePort(p.Interface) == NormalizePort(ifName));
             if (port == null) continue;
 
-            var input = Regex.Match(block,
-                @"(?mi)^\s*Input(?:\s+bandwidth\s+utilization)?\s*:\s*(?<v>.+)$");
-            var output = Regex.Match(block,
-                @"(?mi)^\s*Output(?:\s+bandwidth\s+utilization)?\s*:\s*(?<v>.+)$");
-
             var inRate = Regex.Match(block,
                 @"(?mi)^\s*Last\s+\d+\s+seconds\s+input\s+rate\s+(?<bps>\d+)\s+bits/sec");
             var outRate = Regex.Match(block,

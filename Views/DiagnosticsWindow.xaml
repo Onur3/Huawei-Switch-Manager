@@ -13,7 +13,7 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <Border Background="#0A101C" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1"
+        <Border Background="{StaticResource RailBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1"
                 MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
             <Grid Margin="14,0,8,0">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -66,8 +66,8 @@
                                            Style="{StaticResource MutedText}" Margin="0,4,0,0"/>
                             </StackPanel>
                             <Border HorizontalAlignment="Right" VerticalAlignment="Center"
-                                    Background="#12253B" CornerRadius="7" Padding="9,5">
-                                <TextBlock Text="LIVE SUMMARY" Foreground="#9CC3FF"
+                                    Background="{StaticResource AccentSurfaceBrush}" CornerRadius="7" Padding="9,5">
+                                <TextBlock Text="LIVE SUMMARY" Foreground="{StaticResource AccentBrush}"
                                            FontSize="9" FontWeight="Bold"/>
                             </Border>
                         </Grid>
@@ -89,7 +89,7 @@
                             </Border>
                         </UniformGrid>
 
-                        <Border Grid.Row="4" Background="#070B13" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="12">
+                        <Border Grid.Row="4" Background="{StaticResource CanvasInsetBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="12">
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Top" Text="DENETİM GÜNLÜĞÜ" Style="{StaticResource MutedText}" FontWeight="SemiBold" Margin="0,0,0,8"/>
                                 <TextBox x:Name="AuditOutputTextBox" IsReadOnly="True" FontFamily="Consolas" FontSize="12"
@@ -126,7 +126,7 @@
                                 <DataGridTextColumn Header="Idle" Binding="{Binding IdleTime}" Width="0.9*"/>
                             </DataGrid.Columns>
                         </DataGrid>
-                        <Border Grid.Row="4" Background="#070B13" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="9" Padding="10">
+                        <Border Grid.Row="4" Background="{StaticResource CanvasInsetBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="9" Padding="10">
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Top" Text="AKTİF WEB OTURUMLARI" Style="{StaticResource MutedText}" FontWeight="SemiBold" Margin="0,0,0,7"/>
                                 <TextBox x:Name="WebUsersRawTextBox" IsReadOnly="True" FontFamily="Consolas" FontSize="12"
@@ -183,7 +183,7 @@
                                 </DataGrid>
                             </DockPanel>
                         </Border>
-                        <Border Grid.Column="2" Background="#070B13" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="12">
+                        <Border Grid.Column="2" Background="{StaticResource CanvasInsetBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="12">
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Top" Text="RAW OUTPUT" Style="{StaticResource MutedText}" FontWeight="SemiBold" Margin="0,0,0,8"/>
                                 <TextBox x:Name="WebRawTextBox" IsReadOnly="True" FontFamily="Consolas" FontSize="12"
@@ -213,7 +213,7 @@
                                 </DataGrid>
                             </DockPanel>
                         </Border>
-                        <Border Grid.Column="2" Background="#070B13" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="12">
+                        <Border Grid.Column="2" Background="{StaticResource CanvasInsetBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="12">
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Top" Text="SSH USER INFORMATION" Style="{StaticResource MutedText}" FontWeight="SemiBold" Margin="0,0,0,8"/>
                                 <TextBox x:Name="SshRawTextBox" IsReadOnly="True" FontFamily="Consolas" FontSize="12"
@@ -295,7 +295,7 @@
                                                      VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
                                         </DockPanel>
                                     </Border>
-                                    <Border Grid.Column="2" Background="#070B13" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="12">
+                                    <Border Grid.Column="2" Background="{StaticResource CanvasInsetBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="12">
                                         <DockPanel>
                                             <TextBlock DockPanel.Dock="Top" Text="SNMP CONFIG / COMMUNITY / USM / GROUP / TARGET" Style="{StaticResource MutedText}" FontWeight="SemiBold" Margin="0,0,0,8"/>
                                             <TextBox x:Name="SnmpRawTextBox" IsReadOnly="True" FontFamily="Consolas" FontSize="12"
@@ -385,7 +385,7 @@
                             </DataGrid.Columns>
                         </DataGrid>
 
-                        <Border Grid.Row="4" Background="#070B13" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="10">
+                        <Border Grid.Row="4" Background="{StaticResource CanvasInsetBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="10">
                             <DockPanel>
                                 <Grid DockPanel.Dock="Top" Margin="0,0,0,7">
                                     <TextBlock Text="PORT DEĞİŞİM GEÇMİŞİ" Style="{StaticResource MutedText}" FontWeight="SemiBold"/>
@@ -407,13 +407,13 @@
             </TabControl>
         </Grid>
 
-        <Grid x:Name="BusyOverlay" Grid.RowSpan="2" Visibility="Collapsed" Background="#B8080D18" Panel.ZIndex="1000">
-            <Border Width="330" Padding="22" CornerRadius="13" Background="#111B2C"
+        <Grid x:Name="BusyOverlay" Grid.RowSpan="2" Visibility="Collapsed" Background="{StaticResource ScrimBrush}" Panel.ZIndex="1000">
+            <Border Width="330" Padding="22" CornerRadius="13" Background="{StaticResource PanelBrush}"
                     BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
                     HorizontalAlignment="Center" VerticalAlignment="Center">
                 <StackPanel>
                     <ProgressBar Height="5" IsIndeterminate="True"
-                                 Foreground="{StaticResource AccentBrush}" Background="#26344D"/>
+                                 Foreground="{StaticResource AccentBrush}" Background="{StaticResource PanelAltBrush}"/>
                     <TextBlock x:Name="BusyText" Text="Kontrol ediliyor..."
                                FontSize="16" FontWeight="SemiBold"
                                HorizontalAlignment="Center" Margin="0,16,0,0"/>

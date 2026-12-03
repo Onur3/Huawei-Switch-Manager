@@ -1,5 +1,7 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Windows.Data;
+using Renci.SshNet.Common;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -27,6 +29,9 @@ public partial class MainWindow : Window
     private string _activeUsername = "";
     private bool _configDirty;
     private bool _ignoreSelectionEvent;
+    private bool _busy;
+    private readonly ICollectionView _portView;
+    private string _portFilter = "";
     private bool _allowClose;
     private bool _closingFlow;
 
@@ -35,26 +40,19 @@ public partial class MainWindow : Window
         InitializeComponent();
 
         SwitchList.ItemsSource = _switches;
-        PortsGrid.ItemsSource = _ports;
-        PhysicalPortsItems.ItemsSource = _ports;
+        _portView = CollectionViewSource.GetDefaultView(_ports);
+        _portView.Filter = FilterPort;
+        PortsGrid.ItemsSource = _portView;
+        PhysicalPortsItems.ItemsSource = _portView;
         LocalizationService.LanguageChanged += ApplyLanguage;
+        Closed += (_, _) => LocalizationService.LanguageChanged -= ApplyLanguage;
         SelectLanguageInUi();
         ApplyLanguage();
 
         foreach (var profile in _profileStore.Load())
             _switches.Add(profile);
 
-        if (_switches.Count == 0)
-        {
-            _switches.Add(new SwitchDevice
-            {
-                Name = "SW04 - Örme",
-                Host = "10.100.23.14",
-                Port = 22,
-                SaveCredentials = true
-            });
-            _profileStore.Save(_switches);
-        }
+        UpdateDeviceActions();
     }
 
     private void SelectLanguageInUi()
@@ -81,7 +79,7 @@ public partial class MainWindow : Window
     {
         HeaderTitle.Text = _activeDevice == null
             ? LocalizationService.T("SelectSwitch")
-            : $"{_activeDevice.Name}  •  {_activeDevice.Host}";
+            : _activeDevice.Name;
 
         if (!_ssh.IsConnected)
             ConnectionStatusText.Text = LocalizationService.T("NoConnection");
@@ -93,8 +91,19 @@ public partial class MainWindow : Window
         CliButton.Content = LocalizationService.T("Cli");
 
         SwitchesTitleText.Text = LocalizationService.T("Switches");
-        DevicesLabelText.Text = LocalizationService.T("Devices");
         AddSwitchButton.Content = LocalizationService.T("AddSwitch");
+        AddSwitchButton.ToolTip = LocalizationService.T("AddDeviceTitle");
+        System.Windows.Automation.AutomationProperties.SetName(AddSwitchButton, LocalizationService.T("AddDeviceTitle"));
+        NoDevicesText.Text = LocalizationService.T("NoDevices");
+        ToolsLabel.Text = LocalizationService.T("DeviceTools");
+        InspectorHelpText.Text = LocalizationService.T("PortInspectorHelp");
+        PortListTab.Header = LocalizationService.T("PortTable");
+        PortMapTab.Header = LocalizationService.T("PortMap");
+        CommandOutputTab.Header = LocalizationService.T("CliActivity");
+        AllPortsFilterItem.Content = LocalizationService.T("AllPortsFilter");
+        UpPortsFilterItem.Content = LocalizationService.T("UpPortsFilter");
+        DownPortsFilterItem.Content = LocalizationService.T("DownPortsFilter");
+        System.Windows.Automation.AutomationProperties.SetName(PortStatusFilter, LocalizationService.T("PortStatusLabel"));
         ForgetCredentialButton.Content = LocalizationService.T("ForgetLogin");
         DeleteSwitchButton.Content = LocalizationService.T("Delete");
 
@@ -104,155 +113,145 @@ public partial class MainWindow : Window
         SessionLabelText.Text = LocalizationService.T("Session");
 
         PortsTitleText.Text = LocalizationService.T("Ports");
-        PortsSubText.Text = LocalizationService.T("PortSub");
-        DoubleClickText.Text = LocalizationService.T("DoubleClickEdit");
+        PortSearchLabel.Text = LocalizationService.T("FindPort");
+        PortSearchBox.ToolTip = $"{PortSearchLabel.Text} (Ctrl+F)";
+        UpLegendText.Text = LocalizationService.T("UpLegend");
+        DownLegendText.Text = LocalizationService.T("DownLegend");
+        if (PortsGrid.SelectedItem is not SwitchPort) ClearSelectedPort();
+        if (_ssh.IsConnected) SetConnection(true, LocalizationService.T("Connected"));
+        UpdateConfigState();
+        UpdateEmptyState();
         FrontPanelTitleText.Text = LocalizationService.T("FrontPanel");
         FrontPanelSubText.Text = LocalizationService.T("FrontPanelSub");
         SelectedPortLabelText.Text = LocalizationService.T("SelectedPort");
         EditSelectedPortButton.Content = LocalizationService.T("Edit");
         SelectedStateLabelText.Text = LocalizationService.T("State");
         SelectedDescriptionLabelText.Text = LocalizationService.T("Description");
-        CliActivityLabelText.Text = LocalizationService.T("CliActivity");
         ClearCliButton.Content = LocalizationService.T("Clear");
 
         UpdateGridHeaders();
+        UpdateDeviceActions();
     }
 
     private void UpdateGridHeaders()
     {
-        if (PortsGrid.Columns.Count < 9) return;
-        if (LocalizationService.Language == "en")
-        {
-            PortsGrid.Columns[0].Header = "Port";
-            PortsGrid.Columns[1].Header = "PHY";
-            PortsGrid.Columns[2].Header = "Protocol";
-            PortsGrid.Columns[3].Header = "Type";
-            PortsGrid.Columns[4].Header = "PVID";
-            PortsGrid.Columns[5].Header = "Allowed VLANs";
-            PortsGrid.Columns[6].Header = "PoE";
-            PortsGrid.Columns[7].Header = "Power";
-            PortsGrid.Columns[8].Header = "Description";
-        }
-        else
-        {
-            PortsGrid.Columns[0].Header = "Port";
-            PortsGrid.Columns[1].Header = "PHY";
-            PortsGrid.Columns[2].Header = "Protocol";
-            PortsGrid.Columns[3].Header = "Tip";
-            PortsGrid.Columns[4].Header = "PVID";
-            PortsGrid.Columns[5].Header = "Allowed VLANs";
-            PortsGrid.Columns[6].Header = "PoE";
-            PortsGrid.Columns[7].Header = "Güç";
-            PortsGrid.Columns[8].Header = "Açıklama";
-        }
+        string[] headers = LocalizationService.Language == "en"
+            ? ["Port", "Link", "Proto", "Mode", "PVID", "VLANs", "PoE", "Power", "Description"]
+            : ["Port", "Link", "Protokol", "Tür", "PVID", "VLAN", "PoE", "Güç", "Açıklama"];
+        for (var index = 0; index < headers.Length; index++)
+            PortsGrid.Columns[index].Header = headers[index];
     }
 
-    private async void SwitchList_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    private void SwitchList_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
     {
-        if (_ignoreSelectionEvent) return;
-        if (SwitchList.SelectedItem is not SwitchDevice selected) return;
+        if (!_ignoreSelectionEvent) UpdateDeviceActions();
+    }
+
+    private async void ConnectButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_busy || SwitchList.SelectedItem is not SwitchDevice selected)
+            return;
 
         await SwitchToDeviceAsync(selected);
+    }
+
+    private void UpdateDeviceActions()
+    {
+        var selected = SwitchList.SelectedItem as SwitchDevice;
+        var selectionIsConnected = selected != null && _ssh.IsConnected && ReferenceEquals(selected, _activeDevice);
+        ConnectButton.Content = LocalizationService.T(selectionIsConnected ? "ConnectedShort" : "Connect");
+        ConnectButton.IsEnabled = !_busy && selected != null && !selectionIsConnected;
+        ForgetCredentialButton.IsEnabled = !_busy && selected?.SaveCredentials == true;
+        DeleteSwitchButton.IsEnabled = !_busy && selected != null;
+        AddSwitchButton.IsEnabled = !_busy;
+        NoDevicesText.Visibility = _switches.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        SwitchList.IsEnabled = !_busy;
     }
 
     private async Task SwitchToDeviceAsync(SwitchDevice selected)
     {
         if (_activeDevice != null && _configDirty)
         {
-            var result = MessageBox.Show(
-                $"{_activeDevice.Name} üzerinde kaydedilmemiş konfigürasyon değişiklikleri var.\n\nSwitch değiştirmeden önce kaydetmek ister misiniz?",
-                "Konfigürasyon Kaydı",
-                MessageBoxButton.YesNoCancel,
-                MessageBoxImage.Warning);
-
-            if (result == MessageBoxResult.Cancel)
+            if (!_ssh.IsConnected)
             {
-                RestoreSelection();
-                return;
-            }
-
-            if (result == MessageBoxResult.Yes)
-            {
-                var saved = await SaveConfigWithConfirmationAsync();
-                if (!saved)
-                {
-                    RestoreSelection();
+                if (!ReferenceEquals(_activeDevice, selected) && !ConfirmLeavingPending())
                     return;
-                }
             }
-        }
-
-        _ssh.Disconnect();
-        _readCache.Clear();
-        ResetSessionUi();
-
-        SwitchCredentials? credentials = null;
-        bool saveCredential = selected.SaveCredentials;
-
-        if (selected.SaveCredentials)
-            credentials = _credentialVault.Read(selected);
-
-        if (credentials == null)
-        {
-            var credentialsWindow = new CredentialsWindow(selected) { Owner = this };
-            if (credentialsWindow.ShowDialog() != true || credentialsWindow.Credentials == null)
-            {
-                RestoreSelection();
-                return;
-            }
-
-            credentials = credentialsWindow.Credentials;
-            saveCredential = credentialsWindow.SaveCredential;
-            selected.SaveCredentials = saveCredential;
-
-            if (saveCredential)
-                _credentialVault.Save(selected, credentials.Username, credentials.Password);
             else
-                _credentialVault.Delete(selected);
-
-            _profileStore.Save(_switches);
+            {
+                var result = MessageBox.Show(this,
+                    string.Format(LocalizationService.T("SaveBeforeSwitch"), _activeDevice.Name),
+                    LocalizationService.T("SaveConfig"), MessageBoxButton.YesNoCancel, MessageBoxImage.Warning);
+                if (result == MessageBoxResult.Cancel ||
+                    (result == MessageBoxResult.Yes && !await SaveConfigWithConfirmationAsync()))
+                    return;
+            }
         }
 
+        SetBusy(true, LocalizationService.T("Connecting"));
         try
         {
-            SetBusy(true, selected.Name + " switchine bağlanılıyor...");
-            SetConnection(false, "Bağlanıyor...");
+            var credentials = selected.SaveCredentials ? _credentialVault.Read(selected) : null;
+            var saveCredential = selected.SaveCredentials;
+            var enteredCredentials = credentials == null;
+            if (credentials == null)
+            {
+                var dialog = new CredentialsWindow(selected) { Owner = this };
+                if (dialog.ShowDialog() != true || dialog.Credentials == null)
+                    return;
 
-            await _ssh.ConnectAsync(selected, credentials);
+                credentials = dialog.Credentials;
+                saveCredential = dialog.SaveCredential;
+            }
+
+            var reconnectingWithPendingChanges = ReferenceEquals(_activeDevice, selected) && _configDirty;
+            _ssh.Disconnect();
+            _readCache.Clear();
+            if (!reconnectingWithPendingChanges) ResetSessionUi();
+            SetConnection(false, LocalizationService.T("Connecting"));
+
+            var fingerprint = await _ssh.ConnectAsync(selected, credentials, presented =>
+                Dispatcher.Invoke(() => new DecisionWindow(
+                    LocalizationService.T("VerifyHostKeyTitle"),
+                    string.Format(LocalizationService.T("VerifyHostKeyHelp"), selected.Host, selected.Port),
+                    LocalizationService.T("TrustHostKey"), presented) { Owner = this }.ShowDialog() == true));
 
             _activeDevice = selected;
             _activeUsername = credentials.Username;
-
-            HeaderTitle.Text = $"{selected.Name}  •  {selected.Host}";
+            HeaderTitle.Text = selected.Name;
+            DeviceAddressText.Text = $"{selected.Host}:{selected.Port}";
             SessionUserText.Text = _activeUsername;
-            SetConnection(true, "SSH bağlantısı aktif");
-
-            RefreshButton.IsEnabled = true;
-            SaveConfigButton.IsEnabled = true;
-            DiagnosticsButton.IsEnabled = true;
-            CliButton.IsEnabled = true;
-            OperationsButton.IsEnabled = true;
+            SetConnection(true, LocalizationService.T("Connected"));
+            var newHostKey = string.IsNullOrEmpty(selected.SshHostKeyFingerprint);
+            selected.SshHostKeyFingerprint = fingerprint;
+            try
+            {
+                if (newHostKey) _profileStore.Save(_switches);
+                if (enteredCredentials)
+                {
+                    if (saveCredential) _credentialVault.Save(selected, credentials.Username, credentials.Password);
+                    else _credentialVault.Delete(selected);
+                    selected.SaveCredentials = saveCredential;
+                    _profileStore.Save(_switches);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.Message, LocalizationService.T("ProfileSaveFailed"),
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
 
             await RefreshAllAsync();
         }
         catch (Exception ex)
         {
             _ssh.Disconnect();
-            _activeDevice = null;
-            _activeUsername = "";
-            SetConnection(false, "Bağlantı başarısız");
-
-            if (selected.SaveCredentials)
-            {
-                try { _credentialVault.Delete(selected); } catch { }
-            }
-
-            MessageBox.Show(
-                ex.Message + "\n\nKayıtlı credential varsa güvenlik için kaldırıldı. Bir sonraki bağlantıda yeniden sorulacak.",
-                "SSH Bağlantı Hatası",
+            SetConnection(false, LocalizationService.T("ConnectionFailed"));
+            var message = ex is SshAuthenticationException && selected.SaveCredentials
+                ? ex.Message + "\n\n" + LocalizationService.T("RetryCredentials")
+                : ex.Message;
+            MessageBox.Show(this, message, LocalizationService.T("ConnectionFailed"),
                 MessageBoxButton.OK, MessageBoxImage.Error);
-
-            RestoreSelection();
         }
         finally
         {
@@ -260,11 +259,61 @@ public partial class MainWindow : Window
         }
     }
 
-    private void RestoreSelection()
+    private bool FilterPort(object item)
     {
-        _ignoreSelectionEvent = true;
-        SwitchList.SelectedItem = _activeDevice;
-        _ignoreSelectionEvent = false;
+        if (item is not SwitchPort port) return false;
+
+        var matchesState = PortStatusFilter.SelectedIndex switch
+        {
+            1 => port.IsUp,
+            2 => !port.IsUp,
+            _ => true
+        };
+        return matchesState && (_portFilter.Length == 0
+            || port.Interface.Contains(_portFilter, StringComparison.OrdinalIgnoreCase)
+            || port.Pvid.Contains(_portFilter, StringComparison.OrdinalIgnoreCase)
+            || port.Description.Contains(_portFilter, StringComparison.CurrentCultureIgnoreCase));
+    }
+
+    private void PortSearchBox_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+    {
+        _portFilter = PortSearchBox.Text.Trim();
+        RefreshPortFilter();
+    }
+
+    private void PortStatusFilter_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+        => RefreshPortFilter();
+
+    private void RefreshPortFilter()
+    {
+        if (_portView == null) return;
+        _portView.Refresh();
+        UpdateEmptyState();
+    }
+
+    private void WorkspaceTabs_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (!ReferenceEquals(e.Source, WorkspaceTabs) || PortSearchBox == null || PortStatusFilter == null) return;
+        var showFilters = WorkspaceTabs.SelectedItem != CommandOutputTab;
+        PortSearchBox.IsEnabled = showFilters;
+        PortStatusFilter.IsEnabled = showFilters;
+    }
+
+    private void FindPort_Executed(object sender, ExecutedRoutedEventArgs e)
+    {
+        if (_busy) return;
+        if (WorkspaceTabs.SelectedItem == CommandOutputTab) WorkspaceTabs.SelectedItem = PortListTab;
+        PortSearchBox.Focus();
+        PortSearchBox.SelectAll();
+    }
+
+    private void UpdateEmptyState()
+    {
+        var empty = _portView.IsEmpty;
+        var message = LocalizationService.T(!_ssh.IsConnected ? "SelectDeviceHelp"
+            : _ports.Count == 0 ? "NoPortData" : "NoMatchingPorts");
+        PortEmptyText.Visibility = MapEmptyText.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
+        PortEmptyText.Text = MapEmptyText.Text = message;
     }
 
     private async Task RefreshAllAsync()
@@ -283,7 +332,11 @@ public partial class MainWindow : Window
                 () => _ssh.ExecuteAsync("display interface brief", 8000),
                 forceRefresh: true);
 
+            if (HuaweiCliResponse.WasRejected(brief))
+                throw new InvalidOperationException(brief);
             var ports = _parser.ParseInterfaceBrief(brief);
+            if (ports.Count == 0)
+                throw new InvalidOperationException(LocalizationService.T("NoPortData"));
 
             SetBusy(true, "VLAN bilgileri okunuyor...");
             var vlan = await _readCache.GetOrCreateAsync(
@@ -317,6 +370,14 @@ public partial class MainWindow : Window
                 forceRefresh: true);
             _parser.MergePoePower(ports, poePower);
 
+            SetBusy(true, LocalizationService.T("ReadingTelemetry"));
+            var macOutput = await ReadPortDetailAsync("display mac-address", 20000);
+            if (macOutput != null) _portTelemetry.MergeMacCounts(ports, macOutput);
+            var interfaceOutput = await ReadPortDetailAsync("display interface", 60000);
+            if (interfaceOutput != null) _portTelemetry.MergeRates(ports, interfaceOutput);
+
+            var selectedInterface = (PortsGrid.SelectedItem as SwitchPort)?.Interface;
+
             // Populate the ObservableCollection only after the entire snapshot has
             // been enriched. No DataGrid.Items.Refresh() is required and therefore
             // no refresh-while-editing InvalidOperationException can occur.
@@ -324,6 +385,12 @@ public partial class MainWindow : Window
             foreach (var port in ports)
                 _ports.Add(port);
 
+            if (selectedInterface != null)
+                PortsGrid.SelectedItem = _ports.FirstOrDefault(port => port.Interface == selectedInterface);
+            UpdateEmptyState();
+            SnapshotStatusText.Text = string.Format(LocalizationService.T("UpdatedAt"), DateTime.Now);
+            if (macOutput == null || interfaceOutput == null)
+                SnapshotStatusText.Text += " · " + LocalizationService.T("TelemetryIncomplete");
             TotalPortsText.Text = _ports.Count.ToString();
             UpPortsText.Text = _ports.Count(x => x.IsUp).ToString();
             DownPortsText.Text = _ports.Count(x => !x.IsUp).ToString();
@@ -336,13 +403,30 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "Port Bilgileri Okuma Hatası",
+            SnapshotStatusText.Text = LocalizationService.T("RefreshFailed");
+            MessageBox.Show(ex.Message, LocalizationService.T("RefreshFailed"),
                 MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {
             SetBusy(false);
         }
+    }
+
+    private async Task<string?> ReadPortDetailAsync(string command, int timeout)
+    {
+        try
+        {
+            var output = await _ssh.ExecuteAsync(command, timeout);
+            if (!HuaweiCliResponse.WasRejected(output) && !string.IsNullOrWhiteSpace(output))
+                return output;
+            AppendOutput(command, output);
+        }
+        catch (Exception ex)
+        {
+            AppendOutput(command, ex.Message);
+        }
+        return null;
     }
 
     private void PortsGrid_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
@@ -360,13 +444,13 @@ public partial class MainWindow : Window
             return;
 
         PortsGrid.SelectedItem = port;
-        PortsGrid.ScrollIntoView(port);
+        if (PortsGrid.IsVisible) PortsGrid.ScrollIntoView(port);
         ShowSelectedPort(port);
     }
 
     private async void EditSelectedPort_Click(object sender, RoutedEventArgs e)
     {
-        if (PortsGrid.SelectedItem is not SwitchPort port || !_ssh.IsConnected)
+        if (_busy || PortsGrid.SelectedItem is not SwitchPort port || !_ssh.IsConnected)
             return;
 
         await OpenPortEditorAsync(port);
@@ -375,16 +459,22 @@ public partial class MainWindow : Window
     private void ShowSelectedPort(SwitchPort port)
     {
         SelectedPortNameText.Text = port.Interface;
+        InspectorHelpText.Visibility = Visibility.Collapsed;
+        SelectedPortDetails.Visibility = Visibility.Visible;
         SelectedPortStateText.Text = $"{port.PhysicalState.ToUpperInvariant()} / {port.ProtocolState.ToUpperInvariant()}";
         SelectedPortPvidText.Text = string.IsNullOrWhiteSpace(port.Pvid) ? "-" : port.Pvid;
-        SelectedPortPoeText.Text = string.IsNullOrWhiteSpace(port.Poe) ? "-" : port.Poe;
+        SelectedPortPoeText.Text = port.PoePower is "" or "-" ? port.Poe : port.PoePower;
+        SelectedPortTrafficText.Text = $"↓ {port.RxRate}  ↑ {port.TxRate}  ·  MAC {port.MacCountText}";
         SelectedPortDescriptionText.Text = string.IsNullOrWhiteSpace(port.Description) ? "-" : port.Description;
-        EditSelectedPortButton.IsEnabled = _ssh.IsConnected;
+        EditSelectedPortButton.IsEnabled = !_busy && _ssh.IsConnected;
     }
 
     private void ClearSelectedPort()
     {
-        SelectedPortNameText.Text = "Port seçilmedi";
+        SelectedPortNameText.Text = LocalizationService.T("NoPortSelected");
+        InspectorHelpText.Visibility = Visibility.Visible;
+        SelectedPortDetails.Visibility = Visibility.Collapsed;
+        SelectedPortTrafficText.Text = "";
         SelectedPortStateText.Text = "-";
         SelectedPortPvidText.Text = "-";
         SelectedPortPoeText.Text = "-";
@@ -403,7 +493,7 @@ public partial class MainWindow : Window
 
     private async void PortsGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
-        if (PortsGrid.SelectedItem is not SwitchPort port || !_ssh.IsConnected)
+        if (_busy || PortsGrid.SelectedItem is not SwitchPort port || !_ssh.IsConnected)
             return;
 
         await OpenPortEditorAsync(port);
@@ -411,186 +501,112 @@ public partial class MainWindow : Window
 
     private async Task<bool> ExecuteConfigurationPlanAsync(CommandPlan plan)
     {
-        var confirm = new CommandConfirmationWindow(plan) { Owner = this };
-        if (confirm.ShowDialog() != true)
-            return false;
+        if (!_ssh.IsConnected) return false;
+        var confirm = new CommandConfirmationWindow(plan, _activeDevice) { Owner = this };
+        if (confirm.ShowDialog() != true) return false;
 
+        SetBusy(true, plan.Title);
+        MarkConfigurationDirty();
         try
         {
-            SetBusy(true, plan.Title + " uygulanıyor...");
             var output = await _ssh.ExecuteSequenceAsync(plan.Commands);
-            AppendOutput(plan.Title, output);
-            _configDirty = true;
-
-            _operationsStorage.WriteAudit(new AuditEntry
-            {
-                SwitchName = _activeDevice?.Name ?? "-",
-                Username = _activeUsername,
-                Action = plan.Title,
-                Commands = plan.Preview,
-                Result = "Başarılı",
-                ConfigChanged = true,
-                Saved = false
-            });
-
-            _readCache.Clear();
-
-            MessageBox.Show(
-                "Komutlar switch üzerinde çalıştırıldı.\n\nDeğişiklikler henüz startup config'e kaydedilmemiş olabilir.",
-                "İşlem Tamamlandı",
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
-
+            if (plan.LogCommands) AppendOutput(plan.Title, output);
+            AuditResult(plan, LocalizationService.T("CommandSucceeded"), saved: false);
             await RefreshAllAsync();
             return true;
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "Komut Çalıştırma Hatası",
-                MessageBoxButton.OK, MessageBoxImage.Error);
+            AuditResult(plan, LocalizationService.T("CommandUnverified"), saved: false);
+            if (plan.LogCommands) AppendOutput(plan.Title, ex.Message);
+            MessageBox.Show(plan.LogCommands ? ex.Message : LocalizationService.T("CliReviewDevice"),
+                LocalizationService.T("CommandUnverified"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return false;
         }
-        finally
+        finally { SetBusy(false); }
+    }
+
+    private void MarkConfigurationDirty()
+    {
+        _configDirty = true;
+        _readCache.Clear();
+        UpdateConfigState();
+    }
+
+    private void AuditResult(CommandPlan plan, string result, bool saved)
+    {
+        try
         {
-            SetBusy(false);
+            _operationsStorage.WriteAudit(new AuditEntry
+            {
+                SwitchName = _activeDevice?.Name ?? "-",
+                Username = _activeUsername,
+                Action = plan.Title,
+                Commands = plan.LogCommands ? plan.Preview : "",
+                Result = result,
+                ConfigChanged = _configDirty || saved,
+                Saved = saved
+            });
+        }
+        catch (Exception ex)
+        {
+            AppendOutput(LocalizationService.T("AuditWriteFailed"), ex.Message);
         }
     }
 
-    private async void RefreshButton_Click(object sender, RoutedEventArgs e) =>
-        await RefreshAllAsync();
+    private async void RefreshButton_Click(object sender, RoutedEventArgs e) => await RefreshAllAsync();
 
     private async void SaveConfigButton_Click(object sender, RoutedEventArgs e) =>
         await SaveConfigWithConfirmationAsync();
 
     private async Task<bool> SaveConfigWithConfirmationAsync()
     {
-        if (!_ssh.IsConnected)
-            return false;
-
+        if (!_ssh.IsConnected) return false;
         var plan = _commands.BuildSave();
-        var confirm = new CommandConfirmationWindow(plan) { Owner = this };
-        if (confirm.ShowDialog() != true)
-            return false;
+        var confirm = new CommandConfirmationWindow(plan, _activeDevice) { Owner = this };
+        if (confirm.ShowDialog() != true) return false;
 
+        SetBusy(true, LocalizationService.T("SavingConfig"));
         try
         {
-            SetBusy(true, "Switch konfigürasyonu kaydediliyor...");
-
-            // Huawei "save" may ask for interactive confirmation.
-            // We first issue save; if the device expects confirmation, send 'y'.
-            var first = await _ssh.ExecuteAsync("save", 10000);
-            AppendOutput("save", first);
-
-            if (first.Contains("[Y/N]", StringComparison.OrdinalIgnoreCase) ||
-                first.Contains("continue", StringComparison.OrdinalIgnoreCase) ||
-                first.Contains("Are you sure", StringComparison.OrdinalIgnoreCase))
-            {
-                var second = await _ssh.ExecuteAsync("y", 12000);
-                AppendOutput("save confirmation", second);
-            }
-
+            var output = await _ssh.SaveAsync();
+            AppendOutput("save", output);
             _configDirty = false;
             _readCache.Clear();
-
-            _operationsStorage.WriteAudit(new AuditEntry
-            {
-                SwitchName = _activeDevice?.Name ?? "-",
-                Username = _activeUsername,
-                Action = "Config Save",
-                Commands = "save",
-                Result = "Başarılı",
-                ConfigChanged = true,
-                Saved = true
-            });
-
-            MessageBox.Show("Switch konfigürasyonu kaydedildi.",
-                "Config Kaydı", MessageBoxButton.OK, MessageBoxImage.Information);
-
+            UpdateConfigState();
+            AuditResult(plan, LocalizationService.T("ConfigSaved"), saved: true);
             return true;
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "Config Kaydetme Hatası",
-                MessageBoxButton.OK, MessageBoxImage.Error);
+            MarkConfigurationDirty();
+            AuditResult(plan, LocalizationService.T("SaveUnverified"), saved: false);
+            MessageBox.Show(ex.Message, LocalizationService.T("SaveUnverified"),
+                MessageBoxButton.OK, MessageBoxImage.Warning);
             return false;
         }
-        finally
-        {
-            SetBusy(false);
-        }
+        finally { SetBusy(false); }
     }
 
     private void AddSwitch_Click(object sender, RoutedEventArgs e)
     {
-        // Lightweight input form without storing any credentials.
-        var dialog = new Window
-        {
-            Title = "Switch Ekle",
-            Width = 420,
-            Height = 320,
-            ResizeMode = ResizeMode.NoResize,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Owner = this,
-            Background = (Brush)FindResource("BgBrush"),
-            Foreground = (Brush)FindResource("TextPrimaryBrush")
-        };
+        var dialog = new SwitchProfileWindow(candidate => _profileStore.Save(_switches.Append(candidate))) { Owner = this };
+        if (dialog.ShowDialog() != true || dialog.Device is not SwitchDevice device) return;
 
-        var grid = new System.Windows.Controls.Grid { Margin = new Thickness(22) };
-        for (int i = 0; i < 8; i++)
-            grid.RowDefinitions.Add(new System.Windows.Controls.RowDefinition { Height = GridLength.Auto });
-
-        var nameLabel = new System.Windows.Controls.TextBlock { Text = "Switch adı", Margin = new Thickness(0,0,0,6) };
-        var nameBox = new System.Windows.Controls.TextBox { Height = 36, Margin = new Thickness(0,0,0,12) };
-        var ipLabel = new System.Windows.Controls.TextBlock { Text = "IP adresi", Margin = new Thickness(0,0,0,6) };
-        var ipBox = new System.Windows.Controls.TextBox { Height = 36, Margin = new Thickness(0,0,0,12) };
-        var portLabel = new System.Windows.Controls.TextBlock { Text = "SSH port", Margin = new Thickness(0,0,0,6) };
-        var portBox = new System.Windows.Controls.TextBox { Height = 36, Text = "22", Margin = new Thickness(0,0,0,18) };
-        var button = new System.Windows.Controls.Button
-        {
-            Content = "Ekle",
-            Width = 100,
-            Height = 36,
-            HorizontalAlignment = HorizontalAlignment.Right,
-            Style = (Style)FindResource("PrimaryButton")
-        };
-
-        System.Windows.Controls.Grid.SetRow(nameLabel,0);
-        System.Windows.Controls.Grid.SetRow(nameBox,1);
-        System.Windows.Controls.Grid.SetRow(ipLabel,2);
-        System.Windows.Controls.Grid.SetRow(ipBox,3);
-        System.Windows.Controls.Grid.SetRow(portLabel,4);
-        System.Windows.Controls.Grid.SetRow(portBox,5);
-        System.Windows.Controls.Grid.SetRow(button,6);
-
-        grid.Children.Add(nameLabel); grid.Children.Add(nameBox);
-        grid.Children.Add(ipLabel); grid.Children.Add(ipBox);
-        grid.Children.Add(portLabel); grid.Children.Add(portBox);
-        grid.Children.Add(button);
-
-        button.Click += (_, _) =>
-        {
-            if (!int.TryParse(portBox.Text, out var port) || string.IsNullOrWhiteSpace(nameBox.Text) || string.IsNullOrWhiteSpace(ipBox.Text))
-            {
-                MessageBox.Show("Switch adı, IP ve geçerli SSH portu girin.");
-                return;
-            }
-
-            _switches.Add(new SwitchDevice
-            {
-                Name = nameBox.Text.Trim(),
-                Host = ipBox.Text.Trim(),
-                Port = port,
-                SaveCredentials = true
-            });
-            _profileStore.Save(_switches);
-
-            dialog.DialogResult = true;
-            dialog.Close();
-        };
-
-        dialog.Content = grid;
-        dialog.ShowDialog();
+        _switches.Add(device);
+        SwitchList.SelectedItem = device;
+        ConnectButton.Focus();
     }
+
+    private void Minimize_Click(object sender, RoutedEventArgs e) => SystemCommands.MinimizeWindow(this);
+
+    private void Maximize_Click(object sender, RoutedEventArgs e)
+    {
+        if (WindowState == WindowState.Maximized) SystemCommands.RestoreWindow(this);
+        else SystemCommands.MaximizeWindow(this);
+    }
+
+    private void Close_Click(object sender, RoutedEventArgs e) => SystemCommands.CloseWindow(this);
 
     private void ForgetCredential_Click(object sender, RoutedEventArgs e)
     {
@@ -602,6 +618,7 @@ public partial class MainWindow : Window
             _credentialVault.Delete(device);
             device.SaveCredentials = false;
             _profileStore.Save(_switches);
+            UpdateDeviceActions();
 
             MessageBox.Show(
                 $"{device.Name} için Windows Credential Manager kaydı kaldırıldı. Bir sonraki bağlantıda kullanıcı adı/parola yeniden sorulacak.",
@@ -626,12 +643,9 @@ public partial class MainWindow : Window
             ? string.Format(LocalizationService.T("DeleteActiveSwitchConfirm"), device.Name)
             : string.Format(LocalizationService.T("DeleteSwitchConfirm"), device.Name);
 
-        if (MessageBox.Show(
-                confirmText,
-                LocalizationService.T("DeleteSwitchTitle"),
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Warning) != MessageBoxResult.Yes)
-            return;
+        var confirm = new DecisionWindow(LocalizationService.T("DeleteSwitchTitle"), confirmText,
+            LocalizationService.T("Delete")) { Owner = this };
+        if (confirm.ShowDialog() != true) return;
 
         try
         {
@@ -639,7 +653,8 @@ public partial class MainWindow : Window
             // configuration first and then close the SSH session automatically.
             if (isActive)
             {
-                if (_configDirty)
+                if (_configDirty && !_ssh.IsConnected && !ConfirmLeavingPending()) return;
+                if (_configDirty && _ssh.IsConnected)
                 {
                     var saveResult = MessageBox.Show(
                         string.Format(LocalizationService.T("UnsavedBeforeDelete"), device.Name),
@@ -660,9 +675,6 @@ public partial class MainWindow : Window
 
                 _ssh.Disconnect();
                 _readCache.Clear();
-                _activeDevice = null;
-                _activeUsername = "";
-                _configDirty = false;
                 ResetSessionUi();
             }
 
@@ -684,7 +696,7 @@ public partial class MainWindow : Window
                 _ignoreSelectionEvent = false;
             }
 
-            HeaderTitle.Text = LocalizationService.T("SelectSwitch");
+            UpdateDeviceActions();
         }
         catch (Exception ex)
         {
@@ -696,26 +708,31 @@ public partial class MainWindow : Window
         }
     }
 
+    private bool ConfirmLeavingPending() =>
+        MessageBox.Show(this, string.Format(LocalizationService.T("LeavePending"), _activeDevice?.Name),
+            LocalizationService.T("PendingConfig"), MessageBoxButton.YesNo, MessageBoxImage.Warning,
+            MessageBoxResult.No) == MessageBoxResult.Yes;
+
     private async void Window_Closing(object? sender, CancelEventArgs e)
     {
         // A second Close() while WPF is already processing Closing throws
         // InvalidOperationException. Allow the queued second close to pass through.
-        if (_allowClose)
-        {
-            _ssh.Dispose();
-            return;
-        }
+        if (_allowClose) return;
 
         // Prevent repeated close clicks while the async save/prompt flow is running.
-        if (_closingFlow)
+        if (_closingFlow || _busy)
         {
             e.Cancel = true;
             return;
         }
 
-        // No active SSH session: let the original Closing event complete naturally.
-        if (!_ssh.IsConnected || _activeDevice == null)
+        if (!_ssh.IsConnected || _activeDevice == null || !_configDirty)
         {
+            if (_configDirty && !ConfirmLeavingPending())
+            {
+                e.Cancel = true;
+                return;
+            }
             _ssh.Dispose();
             return;
         }
@@ -748,7 +765,7 @@ public partial class MainWindow : Window
 
             // Queue Close after this async Closing continuation has returned.
             // This avoids "Window is closing" re-entrancy.
-            Dispatcher.BeginInvoke(new Action(Close));
+            _ = Dispatcher.BeginInvoke(new Action(Close));
         }
         finally
         {
@@ -756,20 +773,6 @@ public partial class MainWindow : Window
                 _closingFlow = false;
         }
     }
-
-    private void TitleBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
-    {
-        if (e.ClickCount == 2)
-        {
-            WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
-            return;
-        }
-        if (e.ButtonState == MouseButtonState.Pressed) DragMove();
-    }
-
-    private void Minimize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
-    private void Maximize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
-    private void Close_Click(object sender, RoutedEventArgs e) => Close();
 
     private void OperationsButton_Click(object sender, RoutedEventArgs e)
     {
@@ -785,6 +788,7 @@ public partial class MainWindow : Window
             Owner = this
         };
         window.ShowDialog();
+        SetBusy(false);
     }
 
     private void CliButton_Click(object sender, RoutedEventArgs e)
@@ -795,12 +799,14 @@ public partial class MainWindow : Window
         var window = new CliTerminalWindow(
             _ssh,
             _activeDevice,
-            ExecuteConfigurationPlanAsync)
+            ExecuteConfigurationPlanAsync,
+            SaveConfigWithConfirmationAsync)
         {
             Owner = this
         };
 
         window.ShowDialog();
+        SetBusy(false);
     }
 
     private void DiagnosticsButton_Click(object sender, RoutedEventArgs e)
@@ -813,6 +819,7 @@ public partial class MainWindow : Window
             Owner = this
         };
         window.ShowDialog();
+        SetBusy(false);
     }
 
     private void ClearOutput_Click(object sender, RoutedEventArgs e) =>
@@ -820,6 +827,9 @@ public partial class MainWindow : Window
 
     private void AppendOutput(string title, string text)
     {
+        const int outputLimit = 100_000;
+        if (OutputTextBox.Text.Length + text.Length > outputLimit) OutputTextBox.Clear();
+        if (text.Length > outputLimit) text = text[^outputLimit..];
         var stamp = DateTime.Now.ToString("HH:mm:ss");
         OutputTextBox.AppendText($"[{stamp}] {title}{Environment.NewLine}");
         OutputTextBox.AppendText(text.Trim());
@@ -829,36 +839,58 @@ public partial class MainWindow : Window
 
     private void ResetSessionUi()
     {
+        _activeDevice = null;
+        _activeUsername = "";
+        _configDirty = false;
+        PortSearchBox.Clear();
+        PortStatusFilter.SelectedIndex = 0;
+        WorkspaceTabs.SelectedItem = PortListTab;
         _ports.Clear();
-        HeaderTitle.Text = "Switch seçin";
-        SessionUserText.Text = "-";
-        TotalPortsText.Text = "0";
-        UpPortsText.Text = "0";
-        DownPortsText.Text = "0";
-        RefreshButton.IsEnabled = false;
-        SaveConfigButton.IsEnabled = false;
-        DiagnosticsButton.IsEnabled = false;
-        CliButton.IsEnabled = false;
-        OperationsButton.IsEnabled = false;
-        SetConnection(false, "Bağlantı yok");
+        HeaderTitle.Text = LocalizationService.T("SelectSwitch");
+        DeviceAddressText.Text = "";
+        SessionUserText.Text = "—";
+        TotalPortsText.Text = "—";
+        UpPortsText.Text = "—";
+        DownPortsText.Text = "—";
+        SnapshotStatusText.Text = "";
+        SetConnection(false, LocalizationService.T("NoConnection"));
         ClearSelectedPort();
+        UpdateConfigState();
+        UpdateEmptyState();
     }
 
-    private void SetBusy(bool busy, string message = "İşlem yapılıyor...")
+    private void UpdateConfigState()
     {
+        ConfigStateText.Text = LocalizationService.T(_configDirty ? "PendingConfig" : "NoPendingConfig");
+        ConfigStateText.Visibility = _configDirty || _ssh.IsConnected ? Visibility.Visible : Visibility.Collapsed;
+        ConfigStateText.Foreground = (Brush)FindResource(_configDirty ? "WarningBrush" : "TextSecondaryBrush");
+    }
+
+    private void SetBusy(bool busy, string? message = null)
+    {
+        _busy = busy;
+        SidebarContent.IsEnabled = !busy;
+        WorkspaceContent.IsEnabled = !busy;
         Mouse.OverrideCursor = busy ? Cursors.Wait : null;
-        BusyMessageText.Text = message;
+        BusyMessageText.Text = message ?? LocalizationService.T("Working");
         BusyOverlay.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
-        RefreshButton.IsEnabled = !busy && _ssh.IsConnected;
-        SaveConfigButton.IsEnabled = !busy && _ssh.IsConnected;
-        DiagnosticsButton.IsEnabled = !busy && _ssh.IsConnected;
-        CliButton.IsEnabled = !busy && _ssh.IsConnected;
-        OperationsButton.IsEnabled = !busy && _ssh.IsConnected;
+        var connected = _ssh.IsConnected;
+        RefreshButton.IsEnabled = !busy && connected;
+        SaveConfigButton.IsEnabled = !busy && connected;
+        DiagnosticsButton.IsEnabled = !busy && connected;
+        CliButton.IsEnabled = !busy && connected;
+        OperationsButton.IsEnabled = !busy && connected;
+        EditSelectedPortButton.IsEnabled = !busy && connected && PortsGrid.SelectedItem is SwitchPort;
+        if (!busy && !connected && ConnectionStatusText.Text != LocalizationService.T("ConnectionFailed"))
+            SetConnection(false, LocalizationService.T("NoConnection"));
+        UpdateDeviceActions();
+        UpdateConfigState();
+        UpdateEmptyState();
     }
 
     private void SetConnection(bool connected, string text)
     {
-        ConnectionLed.Fill = connected ? Brushes.LimeGreen : Brushes.Gray;
+        ConnectionLed.Fill = connected ? (Brush)FindResource("SuccessBrush") : Brushes.Gray;
         ConnectionStatusText.Text = text;
     }
 }

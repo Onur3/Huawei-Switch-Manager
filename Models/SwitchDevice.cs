@@ -6,6 +6,7 @@ public class SwitchDevice
     public string Name { get; set; } = "";
     public string Host { get; set; } = "";
     public int Port { get; set; } = 22;
+    public string? SshHostKeyFingerprint { get; set; }
     public bool SaveCredentials { get; set; } = true;
 
     public string CredentialTarget => $"HuaweiSwitchManager:{Id:N}";

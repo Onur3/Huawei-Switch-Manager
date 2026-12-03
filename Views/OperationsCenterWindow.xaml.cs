@@ -45,6 +45,7 @@ public partial class OperationsCenterWindow : Window
         PhysicalPortsItems.ItemsSource = _ports;
         AuditGrid.ItemsSource = _storage.ReadAudit();
 
+        Closing += (_, e) => e.Cancel = BusyOverlay.Visibility == Visibility.Visible;
         Loaded += async (_, _) => { ApplyLanguage(); await LoadPanelAsync("dashboard", false); };
     }
 
@@ -248,9 +249,14 @@ public partial class OperationsCenterWindow : Window
         try
         {
             SetBusy(true, "Running configuration okunuyor...");
-            var current = await Query("display current-configuration", 15, true);
+            var current = await ReadCurrentConfigurationAsync();
             if (string.IsNullOrWhiteSpace(_configSnapshot)) _configSnapshot = current;
             ConfigTextBox.Text = current;
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, LocalizationService.T("ConfigReadFailed"),
+                MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         finally { SetBusy(false); }
     }
@@ -260,11 +266,16 @@ public partial class OperationsCenterWindow : Window
         try
         {
             SetBusy(true, "Config backup alınıyor...");
-            var current = await Query("display current-configuration", 15, true);
+            var current = await ReadCurrentConfigurationAsync();
             ConfigTextBox.Text = current;
             var path = _storage.SaveConfigBackup(_device.Name, _device.Host, current);
             _storage.WriteAudit(new AuditEntry { SwitchName=_device.Name, Username=_username, Action="Config Backup", Commands="display current-configuration", Result="Başarılı" });
             MessageBox.Show($"Backup oluşturuldu:\n{path}", "Config Backup", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, LocalizationService.T("ConfigReadFailed"),
+                MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         finally { SetBusy(false); }
     }
@@ -274,7 +285,7 @@ public partial class OperationsCenterWindow : Window
         try
         {
             SetBusy(true, "Config karşılaştırılıyor...");
-            var current = await Query("display current-configuration", 1, true);
+            var current = await ReadCurrentConfigurationAsync();
             if (string.IsNullOrWhiteSpace(_configSnapshot))
             {
                 _configSnapshot = current;
@@ -284,7 +295,20 @@ public partial class OperationsCenterWindow : Window
             DiffTextBox.Text = OperationsStorageService.BuildSimpleDiff(_configSnapshot, current);
             ConfigTextBox.Text = current;
         }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, LocalizationService.T("ConfigReadFailed"),
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
         finally { SetBusy(false); }
+    }
+
+    private async Task<string> ReadCurrentConfigurationAsync()
+    {
+        var output = await _ssh.ExecuteAsync("display current-configuration", 30000);
+        if (string.IsNullOrWhiteSpace(output) || HuaweiCliResponse.WasRejected(output))
+            throw new InvalidOperationException(LocalizationService.T("ConfigReadFailed"));
+        return output;
     }
 
     private static string Match(string text, string pattern)
@@ -312,6 +336,7 @@ public partial class OperationsCenterWindow : Window
     {
         BusyText.Text = text;
         BusyOverlay.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
+        MainTabs.IsEnabled = !busy;
         RefreshOperationsButton.IsEnabled = !busy;
     }
 
