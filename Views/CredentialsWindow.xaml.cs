@@ -9,10 +9,11 @@ public partial class CredentialsWindow : Window
     public SwitchCredentials? Credentials { get; private set; }
     public bool SaveCredential => SaveCredentialCheckBox.IsChecked == true;
 
-    public CredentialsWindow(SwitchDevice device, SwitchCredentials? existing = null)
+    public CredentialsWindow(SwitchDevice device, SwitchCredentials? existing = null, bool allowRemember = true)
     {
         InitializeComponent();
-        SaveCredentialCheckBox.IsChecked = device.SaveCredentials;
+        SaveCredentialCheckBox.IsChecked = allowRemember && device.SaveCredentials;
+        RememberPanel.Visibility = allowRemember ? Visibility.Visible : Visibility.Collapsed;
         DeviceText.Text = $"{device.Name}  ·  {device.Host}:{device.Port}";
         if (existing != null)
         {

@@ -60,15 +60,15 @@
             <Border Background="{StaticResource RailBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,1,0">
                 <Grid x:Name="SidebarContent" Margin="15,22,15,15">
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/><RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
                     <Grid Margin="4,0,0,9">
                         <TextBlock x:Name="SwitchesTitleText" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center"/>
                         <Button x:Name="AddSwitchButton" MinHeight="32" Padding="8,5" FontSize="11"
                                 HorizontalAlignment="Right" Style="{StaticResource SecondaryButton}" Click="AddSwitch_Click"/>
                     </Grid>
-                    <ListBox x:Name="SwitchList" Grid.Row="1" MaxHeight="245" Margin="0,0,0,10" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                    <ListBox x:Name="SwitchList" Grid.Row="1" Margin="0,0,0,10" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                              SelectionChanged="SwitchList_SelectionChanged">
                         <ListBox.ItemTemplate>
                             <DataTemplate>
@@ -89,11 +89,12 @@
                                TextWrapping="Wrap" IsHitTestVisible="False" MinHeight="38"/>
                     <Button x:Name="ConnectButton" Grid.Row="2" Style="{StaticResource PrimaryButton}"
                             Margin="0,0,0,9" Click="ConnectButton_Click" IsEnabled="False"/>
-                    <StackPanel Grid.Row="3" Margin="0,14,0,8" VerticalAlignment="Bottom">
+                    <StackPanel Grid.Row="3" Margin="0,14,0,8">
                         <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Margin="0,0,0,13"/>
                         <TextBlock x:Name="ToolsLabel" Style="{StaticResource SectionLabel}" Margin="8,0,0,6"/>
                         <Button x:Name="DiagnosticsButton" Tag="&#xE9D9;" Style="{StaticResource RailButton}" Click="DiagnosticsButton_Click" IsEnabled="False"/>
                         <Button x:Name="OperationsButton" Tag="&#xE9F9;" Style="{StaticResource RailButton}" Click="OperationsButton_Click" IsEnabled="False"/>
+                        <Button x:Name="MacLookupButton" Tag="&#xE721;" Style="{StaticResource RailButton}" Click="MacLookup_Click" IsEnabled="False"/>
                         <Button x:Name="CliButton" Tag="&#xE756;" Style="{StaticResource RailButton}" Click="CliButton_Click" IsEnabled="False"/>
                     </StackPanel>
                     <UniformGrid Grid.Row="4" Columns="2">

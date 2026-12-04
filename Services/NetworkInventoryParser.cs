@@ -140,7 +140,7 @@ public class NetworkInventoryParser
             // xxxx-xxxx-xxxx  VLAN/VSI/BD  Learned-From  Type [Age]
             var m = Regex.Match(line,
                 @"^(?<mac>[0-9a-fA-F]{4}[-:][0-9a-fA-F]{4}[-:][0-9a-fA-F]{4}|[0-9a-fA-F]{2}(?:[:-][0-9a-fA-F]{2}){5})\s+" +
-                @"(?<vlan>\S+)\s+(?<port>\S+(?:\s*\S+)?)\s+(?<type>dynamic|static|blackhole|sticky|security|authen|guest|snooping|\S+)",
+                @"(?<vlan>\S+)\s+(?<port>[A-Za-z][A-Za-z-]*[ \t]+\d+(?:/\d+)+|\S+)\s+(?<type>\S+)",
                 RegexOptions.IgnoreCase);
 
             if (!m.Success)

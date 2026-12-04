@@ -89,6 +89,7 @@ public partial class MainWindow : Window
         OperationsButton.Content = LocalizationService.T("Operations");
         SaveConfigButton.Content = LocalizationService.T("SaveConfig");
         CliButton.Content = LocalizationService.T("Cli");
+        MacLookupButton.Content = LocalizationService.T("MacLookupTitle");
 
         SwitchesTitleText.Text = LocalizationService.T("Switches");
         AddSwitchButton.Content = LocalizationService.T("AddSwitch");
@@ -164,6 +165,7 @@ public partial class MainWindow : Window
         ForgetCredentialButton.IsEnabled = !_busy && selected?.SaveCredentials == true;
         DeleteSwitchButton.IsEnabled = !_busy && selected != null;
         AddSwitchButton.IsEnabled = !_busy;
+        MacLookupButton.IsEnabled = !_busy && _switches.Count > 0;
         NoDevicesText.Visibility = _switches.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         SwitchList.IsEnabled = !_busy;
     }
@@ -772,6 +774,12 @@ public partial class MainWindow : Window
             if (!_allowClose)
                 _closingFlow = false;
         }
+    }
+
+    private void MacLookup_Click(object sender, RoutedEventArgs e)
+    {
+        if (_busy || _switches.Count == 0) return;
+        new MacLookupWindow(_switches, _credentialVault) { Owner = this }.ShowDialog();
     }
 
     private void OperationsButton_Click(object sender, RoutedEventArgs e)

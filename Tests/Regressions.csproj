@@ -6,6 +6,9 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../Services/MacLookupResponse.cs" Link="MacLookupResponse.cs" />
+    <Compile Include="../Services/NetworkInventoryParser.cs" Link="NetworkInventoryParser.cs" />
+    <Compile Include="../Models/NetworkInventoryModels.cs" Link="NetworkInventoryModels.cs" />
     <Compile Include="../Services/HuaweiCliResponse.cs" Link="HuaweiCliResponse.cs" />
     <Compile Include="../Services/PortTelemetryService.cs" Link="PortTelemetryService.cs" />
     <Compile Include="../Models/SwitchPort.cs" Link="SwitchPort.cs" />

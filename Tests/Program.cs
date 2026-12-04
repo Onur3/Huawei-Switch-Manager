@@ -41,6 +41,38 @@ var tests = new (string Name, Action Run)[]
         Equal(false, HuaweiCliResponse.IsSingleCommand("display version\nsave"));
         Equal(false, HuaweiCliResponse.IsSingleCommand("display version\t"));
     }),
+    ("Normalizes standard MAC address formats and rejects malformed input", () =>
+    {
+        foreach (var input in new[] { "001122334455", "00:11:22:33:44:55", "00-11-22-33-44-55", "0011-2233-4455", "0011.2233.4455" })
+            Equal("0011-2233-4455", MacLookupResponse.NormalizeInput(input));
+
+        foreach (var input in new[] { "", "00:11-22:33:44:55", "0011-2233-445g", "0011-2233-4455\n display version" })
+            Equal<string?>(null, MacLookupResponse.NormalizeInput(input));
+    }),
+    ("Returns all exact MAC matches with their distinct VLANs, ports and entry types", () =>
+    {
+        const string output = """
+            MAC Address    VLAN/VSI/BD   Learned-From          Type     Age
+            0011-2233-4455 10            GE0/0/1               dynamic  22
+            00:11:22:33:44:55 20         GigabitEthernet 0/0/2 static   -
+            0011-2233-4456 10            GE0/0/3               dynamic  22
+            Total items displayed = 3
+            """;
+        var results = MacLookupResponse.FindMatches(output, "0011-2233-4455")!;
+        Equal(2, results.Count);
+        Equal(("10", "GE0/0/1", "dynamic"), (results[0].Vlan, results[0].Port, results[0].Type));
+        Equal(("20", "GigabitEthernet 0/0/2", "static"), (results[1].Vlan, results[1].Port, results[1].Type));
+        Equal(0, MacLookupResponse.FindMatches(output, "0011-2233-0000")!.Count);
+    }),
+    ("Distinguishes a confirmed empty MAC table from a failed or partial read", () =>
+    {
+        const string address = "0011-2233-4455";
+        Equal(0, MacLookupResponse.FindMatches("Total items displayed = 0\r\n", address)!.Count);
+        Equal(0, MacLookupResponse.FindMatches("Info: No MAC address entries found.", address)!.Count);
+        Equal(true, MacLookupResponse.FindMatches("MAC Address VLAN Learned-From Type", address) == null);
+        Equal(true, MacLookupResponse.FindMatches("Error: Permission denied.", address) == null);
+        Equal(true, MacLookupResponse.FindMatches("0011-2233-4455 20 GE0/0/7 dynamic\nTotal items displayed = 2", address) == null);
+    }),
     ("Maps traffic and MAC counts to normalized physical ports", () =>
     {
         var ports = new List<SwitchPort>

@@ -237,6 +237,14 @@ Sensitive SNMP values are not intentionally exposed in application logs.
 
 # MAC Address & Port Tracking
 
+Use **Find MAC across switches** to search all saved profiles in one operation.
+Enter a MAC address such as `00:11:22:33:44:55`. The results show every matching
+switch, VLAN, learned port, and entry type. **Device statuses** distinguishes a
+verified miss from a device that could not be searched. To supply credentials
+or approve an unverified SSH key once, select the device and use **Search selected
+device**. The bulk search uses saved credentials and verified host keys, with up
+to three independent SSH sessions at a time.
+
 The MAC tracking view displays learned MAC addresses and their current switch ports.
 
 Information includes:
