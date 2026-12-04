@@ -1,17 +1,18 @@
 <Window x:Class="HuaweiSwitchManager.Views.CliTerminalWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="CLI Terminal"
+        xmlns:loc="clr-namespace:HuaweiSwitchManager.Services"
+        Title="{loc:LocalizedText Cli}"
         Width="980" Height="700" MinWidth="780" MinHeight="560"
         WindowStyle="None" WindowStartupLocation="CenterOwner"
-        Background="{StaticResource BgBrush}" Icon="/Resources/AppIcon.ico">
+        Background="{StaticResource BgBrush}" Icon="/HuaweiSwitchManager;component/Resources/AppIcon.ico">
     <Grid>
         <Grid.RowDefinitions><RowDefinition Height="48"/><RowDefinition Height="*"/></Grid.RowDefinitions>
         <Border Background="{StaticResource RailBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1"
                 MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
             <Grid Margin="14,0,8,0">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Text="CLI Terminal" FontWeight="SemiBold"/>
+                    <TextBlock Text="{loc:LocalizedText Cli}" FontWeight="SemiBold"/>
                     <TextBlock x:Name="DeviceText" Style="{StaticResource MutedText}" Margin="10,0,0,0"/>
                 </StackPanel>
                 <Button Content="✕" Style="{StaticResource TitleBarButton}" HorizontalAlignment="Right" Click="Close_Click"/>
@@ -28,7 +29,7 @@
             </Grid.RowDefinitions>
 
             <Border Background="{StaticResource AccentSurfaceBrush}" CornerRadius="8" Padding="10">
-                <TextBlock x:Name="TerminalNoteText" Text="Komut güvenliği etkin. Yapılandırma komutları onay alınmadan gönderilmez."
+                <TextBlock x:Name="TerminalNoteText" Text="{loc:LocalizedText TerminalNote}"
                            Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap"/>
             </Border>
 
@@ -62,7 +63,7 @@
                          FontFamily="Consolas" FontSize="13" Height="40"
                          KeyDown="CommandTextBox_KeyDown"/>
 
-                <Button Grid.Column="4" x:Name="RunCommandButton" Content="Çalıştır"
+                <Button Grid.Column="4" x:Name="RunCommandButton" Content="{loc:LocalizedText RunCommand}"
                         Style="{StaticResource PrimaryButton}"
                         MinWidth="100"
                         Click="RunCommand_Click"/>

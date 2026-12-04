@@ -24,12 +24,7 @@ public partial class CliTerminalWindow : Window
         _confirmConfigPlan = confirmConfigPlan;
         Closing += (_, e) => e.Cancel = _executing;
         DeviceText.Text = $"• {device.Name} • {device.Host}";
-        Loaded += (_, _) =>
-        {
-            TerminalNoteText.Text = LocalizationService.T("TerminalNote");
-            RunCommandButton.Content = LocalizationService.T("RunCommand");
-            CommandTextBox.Focus();
-        };
+        Loaded += (_, _) => CommandTextBox.Focus();
     }
 
     private async void RunCommand_Click(object sender, RoutedEventArgs e) =>

@@ -66,10 +66,10 @@ public class OperationsStorageService
         var added = b.Except(a).Where(x => !string.IsNullOrWhiteSpace(x)).ToList();
 
         var result = new List<string>();
-        result.Add("=== KALDIRILAN / DEĞİŞEN SATIRLAR ===");
+        result.Add($"=== {LocalizationService.T("DiffRemoved")} ===");
         result.AddRange(removed.Select(x => "- " + x));
         result.Add("");
-        result.Add("=== EKLENEN / DEĞİŞEN SATIRLAR ===");
+        result.Add($"=== {LocalizationService.T("DiffAdded")} ===");
         result.AddRange(added.Select(x => "+ " + x));
 
         return string.Join(Environment.NewLine, result);

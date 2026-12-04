@@ -43,6 +43,7 @@ public class MacAddressInfo
 
     public string PreviousPort { get; set; } = "-";
     public string TrackingState { get; set; } = "Stable";
+    public string TrackingStateText => Services.LocalizationService.T($"MacState{TrackingState}");
     public DateTime FirstSeen { get; set; }
     public DateTime LastSeen { get; set; }
 

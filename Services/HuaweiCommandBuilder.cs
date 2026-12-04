@@ -1,4 +1,5 @@
 using HuaweiSwitchManager.Models;
+using static HuaweiSwitchManager.Services.LocalizationService;
 
 namespace HuaweiSwitchManager.Services;
 
@@ -6,8 +7,8 @@ public class HuaweiCommandBuilder
 {
     public CommandPlan BuildPortEnable(string portName, bool enable) => new()
     {
-        Title = enable ? "Portu Etkinleştir" : "Portu Devre Dışı Bırak",
-        Description = $"{portName} için administratively {(enable ? "UP" : "DOWN")} işlemi uygulanacak.",
+        Title = T(enable ? "EnablePortPlan" : "DisablePortPlan"),
+        Description = Format(enable ? "EnablePortPlanHelp" : "DisablePortPlanHelp", portName),
         Commands =
         [
             "system-view",
@@ -20,8 +21,8 @@ public class HuaweiCommandBuilder
 
     public CommandPlan BuildAccessVlan(string portName, int vlanId) => new()
     {
-        Title = "Access VLAN Değiştir",
-        Description = $"{portName} portu Access olarak ayarlanacak ve PVID VLAN {vlanId} olacak.",
+        Title = T("AccessVlanPlan"),
+        Description = Format("AccessVlanPlanHelp", portName, vlanId),
         Commands =
         [
             "system-view",
@@ -35,8 +36,8 @@ public class HuaweiCommandBuilder
 
     public CommandPlan BuildTrunk(string portName, string vlanList) => new()
     {
-        Title = "Trunk VLAN Ayarla",
-        Description = $"{portName} portu Trunk olarak ayarlanacak. Allow-pass VLAN: {vlanList}",
+        Title = T("TrunkVlanPlan"),
+        Description = Format("TrunkVlanPlanHelp", portName, vlanList),
         Commands =
         [
             "system-view",
@@ -50,8 +51,8 @@ public class HuaweiCommandBuilder
 
     public CommandPlan BuildDescription(string portName, string description) => new()
     {
-        Title = "Port Açıklamasını Değiştir",
-        Description = $"{portName} açıklaması değiştirilecek.",
+        Title = T("DescriptionPlan"),
+        Description = Format("DescriptionPlanHelp", portName),
         Commands =
         [
             "system-view",
@@ -64,8 +65,8 @@ public class HuaweiCommandBuilder
 
     public CommandPlan BuildPoe(string portName, bool enable) => new()
     {
-        Title = enable ? "PoE Aç" : "PoE Kapat",
-        Description = $"{portName} için PoE {(enable ? "etkinleştirilecek" : "devre dışı bırakılacak")}.",
+        Title = T(enable ? "EnablePoePlan" : "DisablePoePlan"),
+        Description = Format(enable ? "EnablePoePlanHelp" : "DisablePoePlanHelp", portName),
         Commands =
         [
             "system-view",
@@ -78,8 +79,8 @@ public class HuaweiCommandBuilder
 
     public CommandPlan BuildSave() => new()
     {
-        Title = "Switch Konfigürasyonunu Kaydet",
-        Description = "Running configuration startup configuration olarak kaydedilecek.",
+        Title = T("SavePlanTitle"),
+        Description = T("SavePlanHelp"),
         Commands = ["save"]
     };
 }

@@ -1,3 +1,6 @@
+using System.Text.Json.Serialization;
+using HuaweiSwitchManager.Services;
+
 namespace HuaweiSwitchManager.Models;
 
 public class SwitchHealthSnapshot
@@ -23,9 +26,7 @@ public class SwitchHealthSnapshot
 
     public int SecurityWarnings { get; set; }
     public int HealthScore { get; set; } = 100;
-    public string HealthLabel => HealthScore >= 90 ? "Mükemmel" :
-                                 HealthScore >= 75 ? "İyi" :
-                                 HealthScore >= 55 ? "Dikkat" : "Kritik";
+    public string HealthLabel => LocalizationService.HealthRating(HealthScore);
 }
 
 public class NetworkDeviceInfo
@@ -53,11 +54,18 @@ public class InterfaceHealthInfo
     public long CrcErrors { get; set; }
     public long Discards { get; set; }
     public string Health { get; set; } = "OK";
+    public string HealthText => LocalizationService.T(Health switch
+    {
+        "Warning" => "SeverityWarning",
+        "No detail" => "PortHealthNoDetail",
+        _ => "PortHealthOk"
+    });
 }
 
 public class SecurityFinding
 {
     public string Severity { get; set; } = "Info";
+    public string SeverityText => LocalizationService.T($"Severity{Severity}");
     public string Category { get; set; } = "";
     public string Finding { get; set; } = "";
     public string Recommendation { get; set; } = "";
@@ -89,6 +97,28 @@ public class AuditEntry
     public string Result { get; set; } = "";
     public bool ConfigChanged { get; set; }
     public bool Saved { get; set; }
+
+    private static readonly string[] ActionKeys =
+    [
+        "EnablePortPlan", "DisablePortPlan", "AccessVlanPlan", "TrunkVlanPlan",
+        "DescriptionPlan", "EnablePoePlan", "DisablePoePlan", "SavePlanTitle",
+        "ConfirmCli", "BackupTitle"
+    ];
+
+    private static readonly string[] ResultKeys =
+        ["CommandSucceeded", "CommandUnverified", "ConfigSaved", "SaveUnverified", "Success"];
+
+    [JsonIgnore]
+    public string ActionText => Action switch
+    {
+        "Config Save" => LocalizationService.T("SavePlanTitle"),
+        "Config Backup" => LocalizationService.T("BackupTitle"),
+        "CLI Config Komutu" => LocalizationService.T("ConfirmCli"),
+        _ => LocalizationService.TranslateStoredText(Action, ActionKeys)
+    };
+
+    [JsonIgnore]
+    public string ResultText => LocalizationService.TranslateStoredText(Result, ResultKeys);
 
     public string TimeText => Time.ToString("dd.MM.yyyy HH:mm:ss");
 }

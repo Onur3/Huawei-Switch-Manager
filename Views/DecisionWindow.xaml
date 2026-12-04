@@ -16,17 +16,21 @@
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                     <Button x:Name="CancelButton" Content="{loc:LocalizedText Cancel}" Style="{StaticResource SecondaryButton}"
                             MinWidth="92" Margin="0,0,8,0" IsCancel="True" Click="Cancel_Click"/>
+                    <Button x:Name="DeclineButton" Content="{loc:LocalizedText ContinueWithoutSaving}" Style="{StaticResource SecondaryButton}"
+                            Visibility="Collapsed" Margin="0,0,8,0" Click="Decline_Click"/>
                     <Button x:Name="ApproveButton" Style="{StaticResource DangerButton}" Click="Approve_Click"/>
                 </StackPanel>
             </Border>
-            <StackPanel Margin="23,20,23,23">
-                <TextBlock x:Name="HeadingText" Style="{StaticResource DialogTitle}"/>
-                <TextBlock x:Name="MessageText" Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,7,0,0"/>
-                <StackPanel x:Name="FingerprintPanel" Margin="0,15,0,0" Visibility="Collapsed">
-                    <Label Content="{loc:LocalizedText FingerprintLabel}" Style="{StaticResource FieldLabel}" Target="{Binding ElementName=FingerprintBox}"/>
-                    <TextBox x:Name="FingerprintBox" FontFamily="Consolas" TextWrapping="Wrap" IsReadOnly="True"/>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="440">
+                <StackPanel Margin="23,20,23,23">
+                    <TextBlock x:Name="HeadingText" Style="{StaticResource DialogTitle}"/>
+                    <TextBlock x:Name="MessageText" Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,7,0,0"/>
+                    <StackPanel x:Name="FingerprintPanel" Margin="0,15,0,0" Visibility="Collapsed">
+                        <Label Content="{loc:LocalizedText FingerprintLabel}" Style="{StaticResource FieldLabel}" Target="{Binding ElementName=FingerprintBox}"/>
+                        <TextBox x:Name="FingerprintBox" FontFamily="Consolas" TextWrapping="Wrap" IsReadOnly="True"/>
+                    </StackPanel>
                 </StackPanel>
-            </StackPanel>
+            </ScrollViewer>
         </DockPanel>
     </Border>
 </Window>

@@ -46,13 +46,7 @@ public partial class OperationsCenterWindow : Window
         AuditGrid.ItemsSource = _storage.ReadAudit();
 
         Closing += (_, e) => e.Cancel = BusyOverlay.Visibility == Visibility.Visible;
-        Loaded += async (_, _) => { ApplyLanguage(); await LoadPanelAsync("dashboard", false); };
-    }
-
-    private void ApplyLanguage()
-    {
-        Title = LocalizationService.T("OperationsTitle");
-        RefreshOperationsButton.Content = LocalizationService.T("RefreshPanel");
+        Loaded += async (_, _) => await LoadPanelAsync("dashboard", false);
     }
 
     private async void MainTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -77,7 +71,7 @@ public partial class OperationsCenterWindow : Window
     {
         if (!force && _loadedPanels.Contains(panel))
         {
-            CacheStatusText.Text = "• cache";
+            CacheStatusText.Text = LocalizationService.T("PanelCached");
             return;
         }
 
@@ -96,11 +90,11 @@ public partial class OperationsCenterWindow : Window
             }
 
             _loadedPanels.Add(panel);
-            CacheStatusText.Text = force ? "• yenilendi" : "• yüklendi";
+            CacheStatusText.Text = force ? LocalizationService.T("PanelRefreshed") : LocalizationService.T("PanelLoaded");
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "Panel Okuma Hatası", MessageBoxButton.OK, MessageBoxImage.Error);
+            DecisionWindow.Notify(this, ex.Message, LocalizationService.T("PanelReadFailed"));
         }
         finally
         {
@@ -121,7 +115,7 @@ public partial class OperationsCenterWindow : Window
         }
 
         var lastCommand = commands.LastOrDefault() ?? "-";
-        return (lastCommand, "Komut desteklenmedi veya çıktı alınamadı.");
+        return (lastCommand, LocalizationService.T("CommandUnavailable"));
     }
 
     private static bool IsUnsupportedCommand(string output)
@@ -134,7 +128,7 @@ public partial class OperationsCenterWindow : Window
 
     private async Task LoadDashboardAsync(bool force)
     {
-        SetBusy(true, "Dashboard okunuyor...");
+        SetBusy(true, LocalizationService.T("ReadingDashboard"));
         var version = await Query("display version", 300, force);
         var cpu = await Query("display cpu-usage", 30, force);
         var memoryResult = await QueryFirstAvailable(["display memory", "display memory-usage"], 30, force);
@@ -149,14 +143,14 @@ public partial class OperationsCenterWindow : Window
         score -= ScorePenalty(CpuText.Text, 70, 85, 8, 18);
         score -= ScorePenalty(MemoryText.Text, 75, 90, 8, 18);
         HealthScoreText.Text = Math.Max(0, score).ToString();
-        HealthLabelText.Text = score >= 90 ? "Mükemmel" : score >= 75 ? "İyi" : "Dikkat";
+        HealthLabelText.Text = LocalizationService.HealthRating(score);
         DashboardSummaryText.Text = _device.Name + " - " + LocalizationService.T("Ready");
         HealthRawTextBox.Text = $"> display version\n{version}\n\n> display cpu-usage\n{cpu}\n\n> {memoryResult.Command}\n{memory}";
     }
 
     private async Task LoadDiscoveryAsync(bool force)
     {
-        SetBusy(true, "ARP / MAC / LLDP korelasyonu yapılıyor...");
+        SetBusy(true, LocalizationService.T("ReadingDiscovery"));
         var arp = await Query("display arp", 60, force);
         var mac = await Query("display mac-address", 30, force);
         var lldp = await Query("display lldp neighbor", 60, force);
@@ -167,7 +161,7 @@ public partial class OperationsCenterWindow : Window
 
     private async Task LoadPhysicalAsync(bool force)
     {
-        SetBusy(true, "Port VLAN / PoE detayları okunuyor...");
+        SetBusy(true, LocalizationService.T("ReadingPhysicalPorts"));
         var vlan = await Query("display port vlan", 60, force);
         var descriptions = await Query("display interface description", 60, force);
         var poeState = await Query("display poe power-state", 45, force);
@@ -185,7 +179,7 @@ public partial class OperationsCenterWindow : Window
 
     private async Task LoadInterfaceHealthAsync(bool force)
     {
-        SetBusy(true, "Tek sorguyla interface sağlık verisi okunuyor...");
+        SetBusy(true, LocalizationService.T("ReadingPortHealth"));
         var output = await Query("display interface", 30, force);
         var parsed = _parser.ParseAllInterfaceHealth(output, _ports);
 
@@ -195,7 +189,7 @@ public partial class OperationsCenterWindow : Window
 
     private async Task LoadStpAsync(bool force)
     {
-        SetBusy(true, "STP / LACP okunuyor...");
+        SetBusy(true, LocalizationService.T("ReadingStp"));
         var stp = await Query("display stp brief", 45, force);
         var trunk = await Query("display eth-trunk", 45, force);
 
@@ -207,7 +201,7 @@ public partial class OperationsCenterWindow : Window
 
     private async Task LoadSecurityAsync(bool force)
     {
-        SetBusy(true, "Security audit okunuyor...");
+        SetBusy(true, LocalizationService.T("ReadingSecurity"));
         var aaa = await Query("display current-configuration configuration aaa", 120, force);
         var ui = await Query("display current-configuration configuration user-interface", 120, force);
         var ssh = await Query("display ssh server status", 60, force);
@@ -219,13 +213,13 @@ public partial class OperationsCenterWindow : Window
         foreach (var item in _parser.BuildSecurityFindings(aaa, ui, ssh, web, snmpCfg, snmpInfo)) _security.Add(item);
 
         int warnings = _security.Count(x => x.Severity is "Warning" or "Critical");
-        SecurityCountText.Text = $"{warnings} uyarı";
+        SecurityCountText.Text = LocalizationService.Format("WarningCount", warnings);
 
         if (int.TryParse(HealthScoreText.Text, out var current))
         {
             var adjusted = Math.Max(0, current - Math.Min(25, warnings * 5));
             HealthScoreText.Text = adjusted.ToString();
-            HealthLabelText.Text = adjusted >= 90 ? "Mükemmel" : adjusted >= 75 ? "İyi" : adjusted >= 55 ? "Dikkat" : "Kritik";
+            HealthLabelText.Text = LocalizationService.HealthRating(adjusted);
         }
     }
 
@@ -241,22 +235,21 @@ public partial class OperationsCenterWindow : Window
                 : 15000;
             return await _ssh.ExecuteAsync(command, timeout);
         }
-        catch (Exception ex) { return $"[Komut okunamadı: {ex.Message}]"; }
+        catch (Exception ex) { return $"[{LocalizationService.T("CommandReadError")}: {ex.Message}]"; }
     }
 
     private async void ReadConfig_Click(object sender, RoutedEventArgs e)
     {
         try
         {
-            SetBusy(true, "Running configuration okunuyor...");
+            SetBusy(true, LocalizationService.T("ReadingRunningConfig"));
             var current = await ReadCurrentConfigurationAsync();
             if (string.IsNullOrWhiteSpace(_configSnapshot)) _configSnapshot = current;
             ConfigTextBox.Text = current;
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, LocalizationService.T("ConfigReadFailed"),
-                MessageBoxButton.OK, MessageBoxImage.Warning);
+            DecisionWindow.Notify(this, ex.Message, LocalizationService.T("ConfigReadFailed"));
         }
         finally { SetBusy(false); }
     }
@@ -265,17 +258,16 @@ public partial class OperationsCenterWindow : Window
     {
         try
         {
-            SetBusy(true, "Config backup alınıyor...");
+            SetBusy(true, LocalizationService.T("BackingUpConfig"));
             var current = await ReadCurrentConfigurationAsync();
             ConfigTextBox.Text = current;
             var path = _storage.SaveConfigBackup(_device.Name, _device.Host, current);
-            _storage.WriteAudit(new AuditEntry { SwitchName=_device.Name, Username=_username, Action="Config Backup", Commands="display current-configuration", Result="Başarılı" });
-            MessageBox.Show($"Backup oluşturuldu:\n{path}", "Config Backup", MessageBoxButton.OK, MessageBoxImage.Information);
+            _storage.WriteAudit(new AuditEntry { SwitchName=_device.Name, Username=_username, Action=LocalizationService.T("BackupTitle"), Commands="display current-configuration", Result=LocalizationService.T("Success") });
+            DecisionWindow.Notify(this, LocalizationService.Format("BackupCreated", path), LocalizationService.T("BackupTitle"));
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, LocalizationService.T("ConfigReadFailed"),
-                MessageBoxButton.OK, MessageBoxImage.Warning);
+            DecisionWindow.Notify(this, ex.Message, LocalizationService.T("ConfigReadFailed"));
         }
         finally { SetBusy(false); }
     }
@@ -284,12 +276,12 @@ public partial class OperationsCenterWindow : Window
     {
         try
         {
-            SetBusy(true, "Config karşılaştırılıyor...");
+            SetBusy(true, LocalizationService.T("ComparingConfig"));
             var current = await ReadCurrentConfigurationAsync();
             if (string.IsNullOrWhiteSpace(_configSnapshot))
             {
                 _configSnapshot = current;
-                MessageBox.Show("İlk snapshot alındı. Bir değişiklikten sonra tekrar Diff çalıştırın.");
+                DecisionWindow.Notify(this, LocalizationService.T("SnapshotCreated"), LocalizationService.T("CompareSnapshot"));
                 return;
             }
             DiffTextBox.Text = OperationsStorageService.BuildSimpleDiff(_configSnapshot, current);
@@ -297,8 +289,7 @@ public partial class OperationsCenterWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, LocalizationService.T("ConfigReadFailed"),
-                MessageBoxButton.OK, MessageBoxImage.Warning);
+            DecisionWindow.Notify(this, ex.Message, LocalizationService.T("ConfigReadFailed"));
         }
         finally { SetBusy(false); }
     }

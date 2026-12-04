@@ -52,7 +52,7 @@ public partial class DiagnosticsWindow : Window
         _macView.Filter = FilterMac;
 
         Closing += (_, e) => e.Cancel = BusyOverlay.Visibility == Visibility.Visible;
-        Loaded += async (_, _) => { ApplyLanguage(); await LoadPanelAsync("overview", false); };
+        Loaded += async (_, _) => await LoadPanelAsync("overview", false);
     }
 
     private async void DiagnosticsTabs_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
@@ -73,12 +73,6 @@ public partial class DiagnosticsWindow : Window
         await LoadPanelAsync(panel, true);
     }
 
-    private void ApplyLanguage()
-    {
-        Title = LocalizationService.T("DiagnosticsTitle");
-        RefreshDiagnosticsButton.Content = LocalizationService.T("RefreshView");
-    }
-
     private async Task LoadPanelAsync(string panel, bool force)
     {
         if (!force && _loadedPanels.Contains(panel))
@@ -86,8 +80,7 @@ public partial class DiagnosticsWindow : Window
 
         if (!_ssh.IsConnected)
         {
-            MessageBox.Show("Aktif SSH bağlantısı yok.", "Sistem Kontrolleri",
-                MessageBoxButton.OK, MessageBoxImage.Warning);
+            DecisionWindow.Notify(this, LocalizationService.T("NoConnection"), LocalizationService.T("DiagnosticsTitle"));
             return;
         }
 
@@ -108,15 +101,14 @@ public partial class DiagnosticsWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "Kontrol Hatası",
-                MessageBoxButton.OK, MessageBoxImage.Error);
+            DecisionWindow.Notify(this, ex.Message, LocalizationService.T("DiagnosticsFailed"));
         }
         finally { SetBusy(false); }
     }
 
     private async Task LoadOverviewAsync(bool force)
     {
-        SetBusy(true, "Genel sistem durumu okunuyor...");
+        SetBusy(true, LocalizationService.T("ReadingSystemOverview"));
 
         var webTask = Query("display web-manager configuration", 60, force);
         var usersTask = Query("display users", 20, force);
@@ -134,7 +126,7 @@ public partial class DiagnosticsWindow : Window
 
         var webEnabled = Regex.IsMatch(web,
             @"Webm server enable\s*:\s*true", RegexOptions.IgnoreCase);
-        OverviewWebText.Text = webEnabled ? "Açık" : "Kapalı";
+        OverviewWebText.Text = webEnabled ? LocalizationService.T("EnabledLabel") : LocalizationService.T("DisabledLabel");
         OverviewWebText.Foreground = webEnabled ? Brushes.Orange : Brushes.LightGreen;
 
         var sessionCount = Lines(users)
@@ -155,7 +147,7 @@ public partial class DiagnosticsWindow : Window
         var sshEnabled =
             Regex.IsMatch(ssh, @"(?i)(STELNET|SSH).*server\s*:\s*enable") ||
             ssh.Contains("Enable", StringComparison.OrdinalIgnoreCase);
-        OverviewSshText.Text = sshEnabled ? "Enabled" : "Kontrol et";
+        OverviewSshText.Text = sshEnabled ? LocalizationService.T("EnabledLabel") : LocalizationService.T("NeedsReview");
         OverviewSshText.Foreground = sshEnabled ? Brushes.LightGreen : Brushes.Orange;
 
         var version = Regex.Match(
@@ -166,8 +158,8 @@ public partial class DiagnosticsWindow : Window
         OverviewSnmpText.Text = version.Success
             ? version.Groups["v"].Value.Trim()
             : snmp.Contains("SNMP", StringComparison.OrdinalIgnoreCase)
-                ? "Enabled"
-                : "Belirsiz";
+                ? LocalizationService.T("EnabledLabel")
+                : LocalizationService.T("UnknownLabel");
 
         AuditOutputTextBox.Text = JoinOutputs(
             ("display web-manager configuration", web),
@@ -178,7 +170,7 @@ public partial class DiagnosticsWindow : Window
 
     private async Task LoadWebAsync(bool force)
     {
-        SetBusy(true, "Web Manager okunuyor...");
+        SetBusy(true, LocalizationService.T("ReadingWebManager"));
         var webConfig = await Query("display web-manager configuration", 60, force);
         var webUsers = await Query("display web-manager users", 30, force);
         _webProperties.Clear();
@@ -186,13 +178,13 @@ public partial class DiagnosticsWindow : Window
         WebRawTextBox.Text = JoinOutputs(("display web-manager configuration", webConfig), ("display web-manager users", webUsers));
         WebUsersRawTextBox.Text = webUsers;
         var enabled = Regex.IsMatch(webConfig, @"Webm server enable\s*:\s*true", RegexOptions.IgnoreCase);
-        OverviewWebText.Text = enabled ? "Açık" : "Kapalı";
+        OverviewWebText.Text = enabled ? LocalizationService.T("EnabledLabel") : LocalizationService.T("DisabledLabel");
         OverviewWebText.Foreground = enabled ? Brushes.Orange : Brushes.LightGreen;
     }
 
     private async Task LoadSessionsAsync(bool force)
     {
-        SetBusy(true, "Aktif kullanıcı oturumları okunuyor...");
+        SetBusy(true, LocalizationService.T("ReadingSessions"));
         var users = await Query("display users", 20, force);
         var interfaces = await Query("display user-interface", 60, force);
         _activeSessions.Clear();
@@ -203,7 +195,7 @@ public partial class DiagnosticsWindow : Window
 
     private async Task LoadAccountsAsync(bool force)
     {
-        SetBusy(true, "AAA hesapları okunuyor...");
+        SetBusy(true, LocalizationService.T("ReadingAaa"));
         var aaa = await Query("display current-configuration configuration aaa", 120, force);
         var sshUsers = await Query("display ssh user-information", 60, force);
         _accounts.Clear();
@@ -213,18 +205,18 @@ public partial class DiagnosticsWindow : Window
 
     private async Task LoadSshAsync(bool force)
     {
-        SetBusy(true, "SSH server okunuyor...");
+        SetBusy(true, LocalizationService.T("ReadingSsh"));
         var status = await Query("display ssh server status", 60, force);
         var users = await Query("display ssh user-information", 60, force);
         _sshProperties.Clear();
         ParseKeyValueLines(status, _sshProperties);
         SshRawTextBox.Text = JoinOutputs(("display ssh server status", status), ("display ssh user-information", users));
-        OverviewSshText.Text = status.Contains("Enable", StringComparison.OrdinalIgnoreCase) ? "Enabled" : "Kontrol et";
+        OverviewSshText.Text = status.Contains("Enable", StringComparison.OrdinalIgnoreCase) ? LocalizationService.T("EnabledLabel") : LocalizationService.T("NeedsReview");
     }
 
     private async Task LoadSnmpAsync(bool force)
     {
-        SetBusy(true, "SNMP bilgileri okunuyor...");
+        SetBusy(true, LocalizationService.T("ReadingSnmp"));
         var info = await Query("display snmp-agent sys-info", 60, force);
         var config = await Query("display current-configuration | include snmp-agent", 120, force);
         var community = await Query("display snmp-agent community", 60, force);
@@ -249,23 +241,26 @@ public partial class DiagnosticsWindow : Window
 
     private async Task LoadNeighborsAsync(bool force)
     {
-        SetBusy(true, "LLDP komşuları okunuyor...");
+        SetBusy(true, LocalizationService.T("ReadingNeighbors"));
         var lldp = await Query("display lldp neighbor", 60, force);
-        if (lldp.StartsWith("[Komut desteklenmedi]", StringComparison.OrdinalIgnoreCase))
+        if (lldp.StartsWith(UnsupportedOutputPrefix, StringComparison.Ordinal))
             lldp = await Query("display lldp neighbor brief", 60, force);
         _neighbors.Clear();
         foreach (var item in _inventoryParser.ParseLldpNeighbors(lldp)) _neighbors.Add(item);
-        NeighborCountText.Text = $"{_neighbors.Count} komşu";
+        NeighborCountText.Text = LocalizationService.Format("NeighborCount", _neighbors.Count);
     }
 
     private async Task LoadMacAsync(bool force)
     {
-        SetBusy(true, "MAC adres tablosu okunuyor...");
+        SetBusy(true, LocalizationService.T("ReadingMacTable"));
         await RefreshMacTableAsync(force);
     }
 
     private async Task<string> Query(string command, int ttlSeconds, bool force) =>
         await _cache.GetOrCreateAsync(command, TimeSpan.FromSeconds(ttlSeconds), () => SafeExecute(command), force);
+
+    private static string UnsupportedOutputPrefix => $"[{LocalizationService.T("UnsupportedCommand")}]";
+    private static string ReadErrorPrefix => $"[{LocalizationService.T("ReadError")}:";
 
     private async Task<string> SafeExecute(string command)
     {
@@ -274,12 +269,12 @@ public partial class DiagnosticsWindow : Window
             var result = await _ssh.ExecuteAsync(command, 9000);
             if (result.Contains("Error:", StringComparison.OrdinalIgnoreCase) ||
                 result.Contains("Unrecognized command", StringComparison.OrdinalIgnoreCase))
-                return $"[Komut desteklenmedi]\n{result}";
+                return $"{UnsupportedOutputPrefix}\n{result}";
             return result;
         }
         catch (Exception ex)
         {
-            return $"[Okuma başarısız: {ex.Message}]";
+            return $"{ReadErrorPrefix} {ex.Message}]";
         }
     }
 
@@ -398,8 +393,8 @@ public partial class DiagnosticsWindow : Window
             {
                 account.ServiceTypes = service.Groups["value"].Value.Trim();
                 var services = account.ServiceTypes.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-                account.WebAccess = services.Any(x => x.Equals("http", StringComparison.OrdinalIgnoreCase)) ? "Evet" : "Hayır";
-                account.SshAccess = services.Any(x => x.Equals("ssh", StringComparison.OrdinalIgnoreCase)) ? "Evet" : "Hayır";
+                account.WebAccess = services.Any(x => x.Equals("http", StringComparison.OrdinalIgnoreCase)) ? LocalizationService.T("YesLabel") : LocalizationService.T("NoLabel");
+                account.SshAccess = services.Any(x => x.Equals("ssh", StringComparison.OrdinalIgnoreCase)) ? LocalizationService.T("YesLabel") : LocalizationService.T("NoLabel");
             }
 
             var limit = Regex.Match(line, @"\baccess-limit\s+(?<value>\d+)", RegexOptions.IgnoreCase);
@@ -456,19 +451,19 @@ public partial class DiagnosticsWindow : Window
                             sysInfo.Contains("SNMP version", StringComparison.OrdinalIgnoreCase);
 
         var agentState = disabledExplicitly
-            ? "Disabled (explicit)"
-            : sysInfoWorks ? "Enabled" : "Belirsiz";
+            ? LocalizationService.T("ExplicitlyDisabled")
+            : sysInfoWorks ? LocalizationService.T("EnabledLabel") : LocalizationService.T("UnknownLabel");
 
         SnmpAgentText.Text = agentState;
         SnmpVersionText.Text = versions;
 
         var v3Count = CountMeaningfulRows(usm,
-            "User name", "Engine ID", "Total", "----", "Komut desteklenmedi", "Okuma başarısız");
+            "User name", "Engine ID", "Total", "----", UnsupportedOutputPrefix, ReadErrorPrefix);
         var targetCount = CountMeaningfulRows(targets,
-            "Target-host", "Total", "----", "Komut desteklenmedi", "Okuma başarısız");
+            "Target-host", "Total", "----", UnsupportedOutputPrefix, ReadErrorPrefix);
 
         SnmpV3UsersText.Text = _inventoryParser.ParseSnmpUsers(usm).Count.ToString();
-        SnmpTargetsText.Text = targetCount > 0 ? targetCount.ToString() : "0 / yok";
+        SnmpTargetsText.Text = targetCount > 0 ? targetCount.ToString() : "0";
 
         var contact = ExtractSectionValue(sysInfo, "The contact person for this managed node:");
         var location = ExtractSectionValue(sysInfo, "The physical location of this node:");
@@ -489,7 +484,7 @@ public partial class DiagnosticsWindow : Window
         var isWebEnabled = webEnabled.Success &&
                            webEnabled.Groups["v"].Value.Equals("true", StringComparison.OrdinalIgnoreCase);
 
-        OverviewWebText.Text = isWebEnabled ? "Açık" : "Kapalı";
+        OverviewWebText.Text = isWebEnabled ? LocalizationService.T("EnabledLabel") : LocalizationService.T("DisabledLabel");
         OverviewWebText.Foreground = isWebEnabled ? Brushes.Orange : Brushes.LightGreen;
 
         OverviewSessionText.Text = _activeSessions.Count.ToString();
@@ -510,7 +505,7 @@ public partial class DiagnosticsWindow : Window
             var v = Regex.Match(snmpInfo,
                 @"SNMP version running in the system:\s*(?:\r?\n)?\s*(?<value>[^\r\n]+)",
                 RegexOptions.IgnoreCase);
-            OverviewSnmpText.Text = v.Success ? v.Groups["value"].Value.Trim() : "Belirsiz";
+            OverviewSnmpText.Text = v.Success ? v.Groups["value"].Value.Trim() : LocalizationService.T("UnknownLabel");
         }
     }
 
@@ -596,7 +591,7 @@ public partial class DiagnosticsWindow : Window
         foreach (var item in items)
         {
             sb.AppendLine($"> {item.Command}");
-            sb.AppendLine(string.IsNullOrWhiteSpace(item.Output) ? "(çıktı yok)" : item.Output.Trim());
+            sb.AppendLine(string.IsNullOrWhiteSpace(item.Output) ? LocalizationService.T("NoOutput") : item.Output.Trim());
             sb.AppendLine(new string('-', 88));
         }
         return sb.ToString();
@@ -635,7 +630,7 @@ public partial class DiagnosticsWindow : Window
         SnmpV3UsersText.Text = "-";
         SnmpGroupsText.Text = "-";
         SnmpTargetsText.Text = "-";
-        NeighborCountText.Text = "0 komşu";
+        NeighborCountText.Text = LocalizationService.Format("NeighborCount", 0);
     }
 
     private async Task RefreshMacTableAsync(bool force = false)
@@ -727,7 +722,7 @@ public partial class DiagnosticsWindow : Window
     {
         try
         {
-            SetBusy(true, "MAC tablosu yenileniyor...");
+            SetBusy(true, LocalizationService.T("RefreshingMacTable"));
             await RefreshMacTableAsync(true);
         }
         finally

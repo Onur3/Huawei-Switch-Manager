@@ -3,6 +3,36 @@ using HuaweiSwitchManager.Services;
 
 var tests = new (string Name, Action Run)[]
 {
+    ("Changes the command preview language without changing device commands", () =>
+    {
+        var builder = new HuaweiCommandBuilder();
+        LocalizationService.SetLanguage("tr");
+        var turkish = builder.BuildAccessVlan("GE0/0/17", 23);
+        LocalizationService.SetLanguage("en");
+        var english = builder.BuildAccessVlan("GE0/0/17", 23);
+        Equal("Access VLAN Değiştir", turkish.Title);
+        Equal("Change access VLAN", english.Title);
+        Equal("Set port GE0/0/17 to access mode and set its PVID to 23.", english.Description);
+        Equal(true, turkish.Commands.SequenceEqual(english.Commands));
+    }),
+    ("Localizes dashboard and stored audit text in the active language", () =>
+    {
+        var audit = new AuditEntry { Action = "Config Backup", Result = "Başarılı" };
+        LocalizationService.SetLanguage("en");
+        Equal("Configuration backup", audit.ActionText);
+        Equal("Success", audit.ResultText);
+        Equal("Excellent", new SwitchHealthSnapshot().HealthLabel);
+        Equal(true, OperationsStorageService.BuildSimpleDiff("old", "new").Contains("ADDED / CHANGED LINES"));
+        Equal("Moved", new MacAddressInfo { TrackingState = "Moved" }.TrackingStateText);
+
+        LocalizationService.SetLanguage("tr");
+        Equal("Yapılandırma yedeği", audit.ActionText);
+        Equal("Başarılı", audit.ResultText);
+        Equal("Mükemmel", new SwitchHealthSnapshot().HealthLabel);
+        Equal(true, OperationsStorageService.BuildSimpleDiff("old", "new").Contains("EKLENEN / DEĞİŞEN SATIRLAR"));
+        Equal("Taşındı", new MacAddressInfo { TrackingState = "Moved" }.TrackingStateText);
+        Equal("Custom audit value", new AuditEntry { Result = "Custom audit value" }.ResultText);
+    }),
     ("Recognizes Huawei user and configuration prompts", () =>
     {
         Equal("<Switch>", HuaweiCliResponse.GetPrompt("Login banner\n<Switch>\n"));

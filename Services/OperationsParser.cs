@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using HuaweiSwitchManager.Models;
+using static HuaweiSwitchManager.Services.LocalizationService;
 
 namespace HuaweiSwitchManager.Services;
 
@@ -84,28 +85,28 @@ public class OperationsParser
         var result = new List<SecurityFinding>();
 
         if (Regex.IsMatch(web, @"Webm server enable\s*:\s*true", RegexOptions.IgnoreCase))
-            result.Add(F("Warning", "Web Manager", "Web Manager açık.", "Gerekmiyorsa kapat; gerekiyorsa yönetim VLAN/ACL ile sınırla."));
+            result.Add(F("Warning", "Web Manager", T("FindingWebEnabled"), T("AdviceWebEnabled")));
 
         if (Regex.IsMatch(userInterface, @"protocol inbound\s+all", RegexOptions.IgnoreCase) ||
             userInterface.Contains("telnet", StringComparison.OrdinalIgnoreCase))
-            result.Add(F("Critical", "VTY", "Telnet/all protokol erişimi tespit edildi.", "VTY inbound protokolünü yalnızca SSH ile sınırla."));
+            result.Add(F("Critical", "VTY", T("FindingTelnet"), T("AdviceTelnet")));
 
         if (Regex.IsMatch(snmpConfig, @"community\s+(read|write)", RegexOptions.IgnoreCase))
-            result.Add(F("Warning", "SNMP", "SNMP community (v1/v2c) yapılandırması mevcut.", "Mümkünse SNMPv3 authPriv kullan."));
+            result.Add(F("Warning", "SNMP", T("FindingSnmpCommunity"), T("AdviceSnmpCommunity")));
 
         if (snmpInfo.Contains("SNMPv3", StringComparison.OrdinalIgnoreCase))
-            result.Add(F("Info", "SNMP", "SNMPv3 aktif.", "SNMPv3 user/group/ACL ayarlarını düzenli denetle."));
+            result.Add(F("Info", "SNMP", T("FindingSnmpV3"), T("AdviceSnmpV3")));
 
         var level15 = Regex.Matches(aaa, @"local-user\s+(?<u>\S+).*?(?:privilege level|level)\s+15",
             RegexOptions.IgnoreCase | RegexOptions.Singleline);
         if (level15.Count > 0)
-            result.Add(F("Info", "AAA", $"{level15.Count} adet level 15 yönetici hesabı tespit edildi.", "Yetkileri least-privilege prensibiyle gözden geçir."));
+            result.Add(F("Info", "AAA", Format("FindingLevel15", level15.Count), T("AdviceLevel15")));
 
         if (!ssh.Contains("Enable", StringComparison.OrdinalIgnoreCase))
-            result.Add(F("Critical", "SSH", "SSH/STelnet server aktif görünmüyor.", "Güvenli uzaktan yönetim için SSH v2 kullan."));
+            result.Add(F("Critical", "SSH", T("FindingSshDisabled"), T("AdviceSshDisabled")));
 
         if (result.Count == 0)
-            result.Add(F("Info", "Security", "Belirgin risk tespit edilmedi.", "Periyodik audit devam etmeli."));
+            result.Add(F("Info", T("SecurityLabel"), T("FindingNoRisks"), T("AdviceNoRisks")));
 
         return result;
     }
